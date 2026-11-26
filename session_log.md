@@ -1,6 +1,6 @@
 # Session log and Codex onboarding
 
-Last updated: 2026-11-18, Asia/Tehran.
+Last updated: 2026-11-26, Asia/Tehran.
 
 ## Start here in a new chat
 
@@ -18,9 +18,9 @@ Current work: an English research article derived from Mohammadreza Parsania's P
 - Manuscript title: **Adaptive Arity and Tree Migration in Hybrid TreeKEM**.
 - Authors: **Mohammadreza Parsania and Hamid Mala**. The professor requested removal of the honorific `Dr` from the author line.
 - Latest existing commit when this log was started: `0a406e1` — `docs: clarify MLS epoch definition using RFC 9420`.
-- The November 5 round is in commit ca494c1. The November 9 round and Ver3 are in commit cb05abb. Commits 4cdfe7d and 15cddac record the Ver4 text and math typography revisions. Commit 2dd6f22 records the November 13 Ver5 edits. The November 18 review commit records the Section 2 overview.
-- The current Word, Markdown and clean PDF reflect Ver5. The clean PDF and Ver5 each have 12 pages. The abstract has 241 words.
-- Ver1 through Ver4 are prior review copies. ParsaniaPaper-Ver5.pdf highlights changes relative to Ver4. It currently has 13 highlight rectangles on pages 2, 3, and 5 and retains the 13 links.
+- The November 5 round is in commit ca494c1. The November 9 round and Ver3 are in commit cb05abb. Commits 4cdfe7d and 15cddac record the Ver4 text and math typography revisions. Commit 2dd6f22 records the November 13 Ver5 edits. Commit 8bab457 records the November 18 Section 2 overview in Ver5. The November 26 review commit records Ver6 and the follow-up edits to Sections 2.1 and 2.2.
+- The current Word, Markdown and clean PDF reflect Ver6. The clean PDF and Ver6 each have 13 pages.
+- Ver1 through Ver5 are prior review copies. ParsaniaPaper-Ver6.pdf highlights changes relative to Ver5. It contains 45 yellow highlights and 11 link annotations pointing to the same bibliography destinations as Ver5.
 - No manuscript change remains pending from the specific editing requests in these chats. Scientific strengthening discussed later remains proposed work, not completed results or an instruction to implement experiments automatically.
 
 ## Files and source hierarchy
@@ -35,7 +35,8 @@ Paths below are relative to the repository root unless explicitly absolute.
 | `paper/ParsaniaPaper-Ver2.pdf` | Frozen second-round review copy. Use it as the text baseline for Ver3. |
 | `paper/ParsaniaPaper-Ver3.pdf` | Frozen November 9 review copy and text baseline for Ver4. |
 | `paper/ParsaniaPaper-Ver4.pdf` | Frozen text and typography baseline for Ver5. |
-| `paper/ParsaniaPaper-Ver5.pdf` | Current review copy with highlights for the changes relative to Ver4. |
+| `paper/ParsaniaPaper-Ver5.pdf` | Frozen baseline for Ver6. |
+| `paper/ParsaniaPaper-Ver6.pdf` | Current review copy with the November 26 revisions highlighted against Ver5. |
 | `paper/reviews/ParsaniaPaper-Ver1.pdf` | Preserved original professor-annotated review. Read this to see original annotations and their highlighted anchors. Do not overwrite it with revised output. |
 | `paper/publication_work/paper.md` | Synchronized manuscript text/source with custom directives such as `@title`, `@eq`, `@table`, and `@ref`. Keep it aligned with Word. |
 | `paper/publication_work/build_documents.py` | Existing DOCX/figure builder. Its main entry point builds BOTH paper and research audit and regenerates the figure. Do not run it blindly for a sentence edit. |
@@ -1340,3 +1341,232 @@ Current SHA-256 fingerprints
 - paper/publication_work/paper.md  3f5a8fbe939bb51bb0c194f1e1df92bd205148622b1f0f31c1ab5e9053888a89
 - paper/paper.pdf  9ad8f6c3fa8214ab8248694d863f90fae61368562a1343fbe744dc9084ad9264
 - paper/ParsaniaPaper-Ver5.pdf  dd9d6be52a21765d2f7d7e0c9705295826a5bde6f102234822b64d1e53b6721a
+
+## November 26: green comments on Ver5
+
+The professor’s annotated PDF is C:/Users/parsa/Downloads/Parsania-Ver5-commented4-8-405.pdf. Its text matches the committed Ver5. It contains 20 green marks on pages 1–4. The request names Ver6 as the new deliverable and mentions Ver4 in the highlight instruction. Interpreted the latter as Ver6, with Ver5 as the comparison baseline. Used the Kalaris Labs scientific writing and reviewer response skills.
+
+### Transcribed comments
+
+- Ver5 page 1, annotation 870, “Keyword list”. post-quantum cryptography رو هم اضافه کنید.
+- Ver5 page 1, annotation 872, “Each nonblank node”. مگر گره خالی هم داریم؟ به نظرم کلمه nonblank اضافی است.
+- Ver5 page 1, annotation 874, “suitable”. some
+- Ver5 page 1, annotation 876, “an epoch is a group state”. بازنویسی جمله
+- Ver5 page 2, annotation 879, “Section 3 overview and TreeKEM placement”. يعنی بخش 3 جزئیات TreeKEM را بیان میکند؟ خب قسمتی از بخش 2 هم که TreeKEM را مرور میکند. بهتر است يک بخش را کامل به مرور کامل TreeKEM تخصیص دهید.
+- Ver5 page 2, annotation 881, “and the rule for discarding the old tree”. اين هم جرئی از هموم مکانیزم مهاجرت است دیگه. نه؟ پس اینجا گفتن نداره.
+- Ver5 page 2, annotation 883, “migration mechanism”. proposed
+- Ver5 page 2, annotation 885, “security conditions”. شرایط امنیتیش رو بررسی میکنه یا خود امنیتش رو؟ ساده بنویسید: analyzes the security of the proposed mechanism.
+- Ver5 page 3, annotation 969, “HPKE naming sentence”. این جمله منطقا چه ربطی به قبل از خودش داره؟ لطفا در ایتا برام توضیح بدین.
+- Ver5 page 3, annotation 971, “m in m-ary in the body”. فونت فرمول
+- Ver5 page 3, annotation 973, “m in m-ary in Table 1”. (Green mark with no accompanying text.)
+- Ver5 page 3, annotation 975, “Tree degree is a pre-existing optimization variable”. يعنی چه؟
+- Ver5 page 4, annotation 954, “under precise component assumptions”. يعنی چه؟ لطفا در ایتا پاسخ دهید.
+- Ver5 page 4, annotation 956, “(u,v_i)”. نمیتواند متغیر را بیاورید و دقیقا نگویید که چیست.
+- Ver5 page 4, annotation 958, “Established KEM security and protocol scope”. این عنوان خیلی نانلموس است. احیانا منظورتون این نیست: Scope and Security of Established KEM Schemes
+- Ver5 page 4, annotation 991, “nonblank”. حذف
+- Ver5 page 4, annotation 993, “A blank node has no usable shared node key.”. حذف چیزی که نیست کلید هم ندارد. و این موضوع گفتن ندارد.
+- Ver5 page 4, annotation 995, “group context”. يعنی چه؟
+- Ver5 page 4, annotation 997, “eligible”. از چه نظر؟ آیا کلیدی انتخاب میشود که خصوصی متناظر با آن در اختیار کسی که گروه را ترک کرده نباشد؟ چرا توضیح نمیدهید؟
+- Ver5 page 4, annotation 999, “matching”. corresponding
+
+### Exact manuscript revisions
+
+Annotations 874
+
+> suitable keys from the old tree
+
+Changed to
+
+> some keys from the old tree
+
+Annotations 870
+
+> TreeKEM; Messaging Layer Security; hybrid key establishment; multi-recipient KEM; adaptive tree arity; tree migration
+
+Changed to
+
+> TreeKEM; Messaging Layer Security; hybrid key establishment; multi-recipient KEM; adaptive tree arity; tree migration; post-quantum cryptography
+
+Annotations 872
+
+> Each nonblank node contains a public encryption key.
+
+Changed to
+
+> The tree records the public encryption keys assigned to its nodes.
+
+Annotations 876
+
+> In MLS, an epoch is a group state in which a fixed set of authenticated members share an epoch secret used to derive keys for protecting their messages [1].
+
+Changed to
+
+> An MLS group progresses through numbered epochs. In each epoch, a fixed set of authenticated members shares an epoch secret from which they derive keys to protect their messages [1].
+
+Annotations 879
+
+> Section 2 reviews TreeKEM, hybrid key establishment, and related work.
+
+Changed to
+
+> Section 2 reviews standard TreeKEM in Section 2.1 and then discusses hybrid key establishment and related work.
+
+Annotations 879
+
+> Section 3 defines the group state and explains how members derive path secrets and node keys and how the committer encrypts path secrets for recipients.
+
+Changed to
+
+> Section 3 specifies the group state, key derivation, and path secret encryption for the proposed hybrid TreeKEM scheme.
+
+Annotations 881, 883
+
+> Section 4 presents the migration mechanism and the rule for discarding the old tree.
+
+Changed to
+
+> Section 4 presents the proposed migration mechanism.
+
+Annotations 885
+
+> Section 5 analyzes its security conditions.
+
+Changed to
+
+> Section 5 analyzes the security of the proposed mechanism.
+
+Annotations 879
+
+> Tree state and hybrid delivery
+
+Changed to
+
+> TreeKEM in MLS
+
+Annotations 958
+
+> Established KEM security and protocol scope
+
+Changed to
+
+> Scope and Security of Established KEM Schemes
+
+Annotations 954
+
+> KEM combiners have established security guarantees under precise component assumptions [8].
+
+Changed to
+
+> Giacon et al. describe KEM combiners that preserve security against chosen-ciphertext attacks when at least one component KEM is secure against those attacks and the combiner satisfies the assumptions of its proof [8].
+
+Annotations 991
+
+> The public copy of the tree records the classical and post-quantum public keys of each nonblank node.
+
+Changed to
+
+> The public copy of the tree records the classical and post-quantum public keys assigned to its nodes.
+
+Annotations 993
+
+> A blank node has no usable shared node key. A node may also become ineligible
+
+Changed to
+
+> A node may become ineligible
+
+Annotations 995
+
+> In this model, the epoch state includes the group context, the ratchet tree, and the secrets used to derive the keys for the current epoch.
+
+Changed to
+
+> In this model, the epoch state includes the group context, the ratchet tree, and the secrets used to derive the keys for the current epoch. The group context records information that identifies the group and its current cryptographic state, including the group identifier, epoch number, cipher suite, and hashes of the ratchet tree and confirmed handshake transcript [1].
+
+Annotations 997
+
+> The committer can use an eligible public key from the old tree to encrypt a path secret for the new tree.
+
+Changed to
+
+> The committer may use an authenticated public key from the old tree to encrypt a path secret for the new tree only if the intended recipients hold the corresponding private key and no removed member knows it.
+
+Annotations 999
+
+> A recipient uses the matching private key
+
+Changed to
+
+> A recipient uses the corresponding private key
+
+Replaced the original mixed TreeKEM and hybrid delivery paragraph
+
+> An MLS ratchet tree associates members with leaves and distributes private state according to subtree membership. Members use path secrets to derive updated node keys and the commit secret. The committer encrypts the required path secrets using the public keys of suitable tree nodes and includes the ciphertexts in the Commit message. Recipients use the corresponding private keys to recover the secrets and derive the updated keys [1]. This separation is retained in the proposed scheme. The hybrid output is an encryption input for path-secret transport; it is not itself the group epoch secret. The term hybrid in Hybrid Public Key Encryption denotes a KEM–KDF–AEAD composition [5]; it does not by itself mean a classical/post-quantum combiner. Integration must ultimately use the authenticated group context and the full MLS key schedule [1].
+
+New text in Section 2.1
+
+> An MLS ratchet tree is binary, and each member occupies a leaf. The tree records public keys, and members hold the private keys available to them for their own leaf and the nodes above it. When a Commit updates the tree, the committer generates a fresh path secret and derives a sequence of path secrets toward the root. It uses these secrets to derive fresh keys for the updated nodes [1].
+>
+> The committer uses Hybrid Public Key Encryption (HPKE) to encrypt each path secret under the public keys of nodes that cover the intended recipients. The update path in the Commit carries the fresh public keys and the encrypted path secrets. Each recipient decrypts a path secret and derives the key pair for its associated node and the updated key pairs above that node. Members derive the commit secret from the last path secret and use it in the MLS key schedule for the next epoch [1, 5].
+
+New Section 2.2 heading and opening
+
+> Hybrid key establishment in MLS
+>
+> Our scheme uses the output of hybrid key establishment to derive the key that encrypts a path secret. Members use the recovered path secret to derive updated tree keys and the commit secret. Integration must ultimately use the authenticated group context and the full MLS key schedule [1].
+
+The existing paragraph on the two MLS drafts follows the new Section 2.2 opening. Former Sections 2.2 and 2.3 are now Sections 2.3 and 2.4. Updated the two references to the C2PRI and FO discussion from “Section 2.3” to “Section 2.4.”
+
+Table 1, Chevalier et al.
+
+> Tree degree is a pre-existing optimization variable
+
+Changed to
+
+> Studies how tree degree affects the cost of TreeKEM updates
+
+Added before the mKyber ciphertext pair
+
+> Here, u is the ciphertext component shared by all recipients, and v_i is the component for recipient i.
+
+Formatted m in “m-ary variant” and “m-ary TreeKEM” as italic equation symbols in the prose and Table 1.
+
+
+### Source checks and suggested replies
+
+RFC 9420 Sections 3.1, 4, 7.4–7.6, 8.1 and 12.4 support the MLS epoch, ratchet tree, update path, group context and commit secret explanations. The RFC has blank node positions. The revised key sentences describe the keys that exist, and the draft removes the redundant sentence about blank nodes. Source: https://www.rfc-editor.org/rfc/rfc9420.html .
+
+RFC 9180 specifies HPKE, which is used to encrypt path secrets in RFC 9420. The off-topic explanation of the word hybrid was replaced with the direct explanation of HPKE’s role. Source: https://www.rfc-editor.org/rfc/rfc9180.html .
+
+The authors’ KEM combiners paper [8] supports the separate chosen-ciphertext security statement. Source: https://eprint.iacr.org/2018/024 . Algorithm 9 in [2] identifies the mKyber recipient ciphertext components and the two inputs to the final KDF. Source: https://csrc.nist.gov/csrc/media/Events/2024/fifth-pqc-standardization-conference/documents/papers/how-multi-recipient-kems.pdf .
+
+Suggested Eitaa replies for the user to send
+
+> آن جمله را گذاشته بودم چون واژهٔ «هایبرید» هم در نام HPKE آمده و هم در طرح ما، ولی در آن نقطه ارتباطش روشن نبود. در نسخهٔ جدید فقط در توضیح TreeKEM گفته‌ام که MLS برای رمزکردن رازهای مسیر از HPKE استفاده می‌کند.
+
+> منظورم این بود که در طرح‌های مرجع ۸، اگر دست‌کم یکی از KEMها در برابر حملهٔ متن رمزِ انتخابی امن باشد و فرض‌های اثباتِ ترکیب‌کننده برقرار باشند، KEM ترکیبی هم در برابر همان حمله امن است. همین شرط را در متن صریح نوشته‌ام.
+
+Checked the numbered headings, equations, unchanged bibliography, highlight appearance, and all bibliography link destinations. Ver6 has 13 pages. Its 46 yellow highlights mark changes in the November 26 round. The professor’s input and prior review PDFs match their original hashes.
+
+SHA-256 fingerprints
+
+- paper/paper.docx  82ce20f8f4e20e2476236f98c0592c5a0b9c8d9f608b1e10287c470082ba9b70
+- paper/publication_work/paper.md  0cf691584fb515eeed15a5074cd09b5f6b29a00570e5100dcd6be7d0bbc2535d
+- paper/paper.pdf  c83bfae6718ff3a7c442cb9c3ccd5a0e77bbf29e00f70786ceba67b15f54f105
+- paper/ParsaniaPaper-Ver6.pdf  db626248c69df560888a9b3435c75355a1ae35b43304788611852767e1f31087
+
+## November 26: Ver6 follow-up edits
+
+The user requested citation [1] alone in Section 2.1 and removal of the final sentence in the opening paragraph of Section 2.2.
+
+- Section 2.1: “for the next epoch [1, 5].” → “for the next epoch [1].”
+- Section 2.2: deleted “Integration must ultimately use the authenticated group context and the full MLS key schedule [1].”
+
+Verified the two PDF text changes on page 3. The bibliography numbering and the destinations of its links were preserved. Ver6 still highlights the full set of edits relative to Ver5.
+
+Current SHA-256 fingerprints
+
+- paper/paper.docx  9b68116d5b13f47bff1a8f700b9ef5a7863053d2790b2ee20519c6eb579b7871
+- paper/publication_work/paper.md  ea3ee875473557ecb5940c4d69a5bd71e9a1b84102929da725014fcb99b2ec31
+- paper/paper.pdf  754fffb2ca0e5472f7a9e037ce33287510e5249d01239f7dfba397b5d77016c0
+- paper/ParsaniaPaper-Ver6.pdf  8d320e7c6fbcf40a8f12b5facaf9c3df6cd479af3a22df1be072e69c26a15130
