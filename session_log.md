@@ -1,6 +1,6 @@
 # Session log and Codex onboarding
 
-Last updated: 2026-11-26, Asia/Tehran.
+Last updated: 2026-11-28, Asia/Tehran.
 
 ## Start here in a new chat
 
@@ -18,9 +18,9 @@ Current work: an English research article derived from Mohammadreza Parsania's P
 - Manuscript title: **Adaptive Arity and Tree Migration in Hybrid TreeKEM**.
 - Authors: **Mohammadreza Parsania and Hamid Mala**. The professor requested removal of the honorific `Dr` from the author line.
 - Latest existing commit when this log was started: `0a406e1` — `docs: clarify MLS epoch definition using RFC 9420`.
-- The November 5 round is in commit ca494c1. The November 9 round and Ver3 are in commit cb05abb. Commits 4cdfe7d and 15cddac record the Ver4 text and math typography revisions. Commit 2dd6f22 records the November 13 Ver5 edits. Commit 8bab457 records the November 18 Section 2 overview in Ver5. The November 26 review commit records Ver6 and the follow-up edits to Sections 2.1 and 2.2.
-- The current Word, Markdown and clean PDF reflect Ver6. The clean PDF and Ver6 each have 13 pages.
-- Ver1 through Ver5 are prior review copies. ParsaniaPaper-Ver6.pdf highlights changes relative to Ver5. It contains 45 yellow highlights and 11 link annotations pointing to the same bibliography destinations as Ver5.
+- The November 5 round is in commit ca494c1. The November 9 round and Ver3 are in commit cb05abb. Commits 4cdfe7d and 15cddac record the Ver4 text and math typography revisions. Commit 2dd6f22 records the November 13 Ver5 edits. Commit 8bab457 records the November 18 Section 2 overview in Ver5. Commit 0f493c8 records the November 26 Ver6 review. The November 28 review commit records the notation table and answers to the seven follow-up questions.
+- The current Word, Markdown and clean PDF reflect Ver6. The clean PDF and Ver6 each have 14 pages.
+- Ver1 through Ver5 are prior review copies. ParsaniaPaper-Ver6.pdf highlights changes relative to Ver5. It contains 120 yellow highlights and 11 link annotations pointing to the same bibliography destinations as Ver5.
 - No manuscript change remains pending from the specific editing requests in these chats. Scientific strengthening discussed later remains proposed work, not completed results or an instruction to implement experiments automatically.
 
 ## Files and source hierarchy
@@ -1570,3 +1570,157 @@ Current SHA-256 fingerprints
 - paper/publication_work/paper.md  ea3ee875473557ecb5940c4d69a5bd71e9a1b84102929da725014fcb99b2ec31
 - paper/paper.pdf  754fffb2ca0e5472f7a9e037ce33287510e5249d01239f7dfba397b5d77016c0
 - paper/ParsaniaPaper-Ver6.pdf  8d320e7c6fbcf40a8f12b5facaf9c3df6cd479af3a22df1be072e69c26a15130
+
+## November 28: seven follow-up questions on Ver6
+
+Used the established Kalaris Labs scientific writing and reviewer response workflow. The professor asked the following questions, relayed by the user.
+
+1. Explain canonical in “Encode(pk_v) denotes the canonical classical recipient public key.” Why would a reader confuse it with a post-quantum ciphertext?
+2. Explain the difference between KDF and KDFExpand and add a table of symbols.
+3. Confirm whether a TreeKEM update refreshes secrets toward the root and encrypts for relevant recipients at each level. Make those steps explicit.
+4. Define what group means in the discussion of epoch state and derivation context.
+5. Before the recipient-node paragraph, explain the contents of the update path and when encapsulation happens.
+6. Define B_d and B_dprime separately and resolve the ambiguous pronoun “their.”
+7. Explain what “safety margin” means.
+
+The prescribed format for Encode gives both sides the same public-key bytes. The reader had no reason to infer a ciphertext, so the negative sentence was deleted. The KDF explanation distinguishes combining inputs from expanding an existing secret for a labeled use. It does not select an implementation for the proposed scheme. In standard MLS, an updating member generates a new leaf key pair, then samples the first path secret at a parent. A level can use one encryption when one usable key covers the intended sibling subtree, or several when it does not. The group is the authenticated members sharing the current epoch secret. The update path now identifies the announced keys and ciphertexts and says that encapsulations use existing recipient public keys before path-secret encryption. The migration equation still compares projected savings after transition cost against a byte threshold. No threshold value was introduced.
+
+Source checks: https://www.rfc-editor.org/rfc/rfc9420.html#section-7.4 for fresh tree keys and path secrets, https://www.rfc-editor.org/rfc/rfc9420.html#section-7.5 for recipient coverage, and https://www.rfc-editor.org/rfc/rfc5869.html#section-2 for the distinction between an expansion step and a complete key derivation function.
+
+### Exact source edits
+
+Before
+
+> When a Commit updates the tree, the committer generates a fresh path secret and derives a sequence of path secrets toward the root. It uses these secrets to derive fresh keys for the updated nodes [1].
+
+After
+
+> When a member updates the tree through a Commit, it generates a fresh key pair for its leaf and samples a fresh path secret for the first parent it updates. From that secret, it derives the path secrets toward the root and uses them to generate new key pairs for the updated parent nodes [1].
+
+Before
+
+> The committer uses Hybrid Public Key Encryption (HPKE) to encrypt each path secret under the public keys of nodes that cover the intended recipients.
+
+After
+
+> At each updated level, the committer sends the path secret to members in the sibling subtree. It uses Hybrid Public Key Encryption (HPKE) to encrypt one copy for each usable node key needed to reach those members. One copy suffices if they all share the corresponding private key.
+
+Before
+
+> The group context records information that identifies the group and its current cryptographic state, including the group identifier, epoch number, cipher suite, and hashes of the ratchet tree and confirmed handshake transcript [1].
+
+After
+
+> The group is the set of authenticated members sharing the epoch secret for the current epoch. The group context records the group identifier, epoch number, cipher suite, and hashes of the ratchet tree and confirmed handshake transcript [1].
+
+Before
+
+> identifies the relevant group, epoch number, tree version, arity, and node identity. The node secret is computed as follows:
+
+After
+
+> contains the MLS group identifier, epoch number, tree version, arity, and node identity. The node secret is computed as follows:
+
+Before
+
+> denotes the canonical classical recipient public key. It is not a post-quantum ciphertext.
+
+After
+
+> gives the bytes of the recipient’s classical public key in a prescribed format. This format lets the sender and recipient supply the same key bytes to the KDF.
+
+Previously the Section 3.2 heading was followed directly by the path-secret definitions. Added the Table 2 introduction and notation table before the heading and the KDF paragraph after it.
+
+Table 2 lists the symbols used in the protocol description and cost analysis.
+
+@table Notation used in the protocol and cost analysis
+Symbol | Meaning
+n, e, m, d, d′ | Active member count, epoch number, general tree arity, current arity, and target arity, respectively.
+v, parent(v), i, j | Tree node, its parent, recipient index in mKyber, and path level index, respectively.
+ctx_{v,e}, label_{v}, aad_{v} | Derivation context, combiner label, and authenticated associated data, respectively.
+ps_{v}, ns_{v}, ps_{target} | Path secret and node secret at node v, and path secret selected for encryption, respectively.
+pk_{v}^{C}, ss_{v}^{C}, ct_{v}^{C} | Classical recipient public key, classical shared secret, and classical KEM ciphertext, respectively.
+ss_{v}^{PQ}, hs_{v} | Post-quantum shared secret and hybrid shared secret, respectively.
+(u,v_{i}), (u_{j},w_{j,v}) | Common and recipient ciphertext components in mKyber, and the corresponding pair at level j for node v in this scheme.
+k_{v}, nonce_{v}, c_{v}^{path} | Encryption key, nonce, and authenticated ciphertext of the path secret, respectively.
+KDF, KDFExpand, Encode | Combiner derivation, labeled expansion from an existing secret, and prescribed byte encoding, respectively.
+q_{e}, B_{d}, B_{d′}, B_{tr}, Δ | Forecast update count, costs per update at current and target arities, charged transition cost, and minimum required net saving. Costs and savings are in bytes.
+S, M(v), C | Intended recipient set, current leaves covered by node v, and selected cover of recipient nodes, respectively.
+C_{leaf}, C_{ideal}, C_{new}, C_{old} | Recipient node counts for individual delivery, the fully populated reference, the new tree, and the old tree, respectively.
+H_{new}, H_{old}, θ_{new}, θ_{old} | Normalized delivery savings for the new and old trees, followed by their retirement thresholds.
+h, L, q_{j}, R | Published internal node key pairs, used path levels, recipient nodes at level j, and total recipient nodes across levels, respectively.
+B_{core}, h_{d}(n), B_{healthy}(d,n) | Modeled key and KEM bytes, rounded tree height, and key and KEM bytes for a fully populated tree, respectively.
+B_{first}, B_{old}, B_{new}, Q | First transition cost, old and new reference costs per update, and required number of later updates, respectively. Costs are in bytes.
+s, t, p_{s}(t), E[c_{s}(t)] | Subtree size, number of member updates, probability of at least one update in the subtree, and expected delivery cost in node keys, respectively.
+
+## Secret derivation and key encapsulation
+
+KDF and KDFExpand denote two roles in our equations. KDF combines the shared secrets from encapsulation with the other inputs in Equation (3) into one hybrid shared secret. KDFExpand takes a secret already available to the member and uses a label and context to produce the bytes needed for a specified purpose, such as a node secret, a parent path secret, or the key and nonce used for encryption.
+
+
+Previously the text began immediately with this recipient-node clause.
+
+> For a recipient node v, classical encapsulation
+
+Added immediately before it
+
+> The committer derives the new path secrets and public keys before assembling the update path. For each updated level, it selects the recipient nodes that cover the intended members and encapsulates using their existing public keys. It combines the resulting shared secrets to derive the symmetric key and nonce, then encrypts the path secret.
+
+> The Commit carries the fresh public keys for the updated path and, for each selected recipient node, the classical KEM ciphertext, the post-quantum ciphertext material, and the encrypted path secret. In the multi-recipient case, the committer includes the common post-quantum ciphertext component once per used level and the remaining component for each recipient node.
+
+Before
+
+> We propose increasing arity only after the group remains sufficiently large and an estimated saving exceeds a margin.
+
+After
+
+> We propose increasing arity once the group has remained large enough and the projected net communication savings exceed a chosen minimum.
+
+Before
+
+> Its illustrative settings require at least 128 members for five epochs for a 2-to-4 transition, and at least 2,048 members for ten epochs for a 4-to-8 transition.
+
+After
+
+> The illustrative policy requires at least 128 members for five epochs to change the arity from two to four, and at least 2,048 members for ten epochs to change it from four to eight.
+
+Before
+
+> Let q_e be a forecast number of future commits, B_d and B_dprime their modeled steady costs, B_tr the charged transition cost, and Δ a safety margin. The proposed economic condition is
+
+After
+
+> Let q_e be the forecast number of future Commits with an update path. For current arity d, B_d is the modeled communication cost in bytes per update once the current tree is fully populated. For target arity d′, B_dprime is the corresponding cost for the fully populated target tree. Let B_tr be the transition cost charged to the comparison. The threshold Δ is the minimum net saving in bytes that the group requires before it starts a transition. The migration condition is
+
+Before
+
+> The forecast horizon and the safety margin require workload-specific justification before this rule can be treated as an operational recommendation.
+
+After
+
+> The choice of forecast horizon and minimum net savings threshold depends on the expected workload.
+
+Before
+
+> Table 2 evaluates
+
+After
+
+> Table 3 evaluates
+
+Before
+
+> Table 3 evaluates Equations
+
+After
+
+> Table 4 evaluates Equations
+
+Table 2 is the new notation table. The two numerical tables are now Tables 3 and 4, and their in-text references follow the new numbers. Verified the 14 existing displayed equations and the data in the prior tables against the previous Ver6. Inspected the 14-page PDF, including the notation table’s repeated header on its second page. Highlights are cumulative for Ver6 relative to Ver5.
+
+Current SHA-256 fingerprints
+
+- paper/paper.docx  cb0dd9291744500efd442a7f4b9fc28c296be71dd04f874aca6a72a531919202
+- paper/publication_work/paper.md  af8a8143721c726f76300fa6ef05f696a6d11f9bb67f27202d1437d912c22ab4
+- paper/paper.pdf  2bf59c653ea3fdee13816bf6c2deb31ecc1650f989ed8b89a4761ead5c6be67b
+- paper/ParsaniaPaper-Ver6.pdf  a50b755ce1550849219f3025052e2d7d885a31be92326350edabd3257807b983
