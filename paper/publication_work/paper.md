@@ -71,15 +71,55 @@ mKyber enjoys standard non-adaptive multi-user IND-CCA security [2]. For ciphert
 
 Alwen et al. also describe amKyber, a variant of mKyber with a stronger security guarantee. In its security model, an attacker can choose which recipients’ private keys to obtain as the attack proceeds. This is known as adaptive corruption [2].
 
-# Model and cryptographic specification
+# Hybrid TreeKEM updates
 
-## Participants and state
+A TreeKEM update gives the group a fresh secret for its next epoch. The committer generates new keys along its path to the root, and the other members receive the path secrets they need to reproduce the appropriate keys. We first illustrate this process in standard binary TreeKEM [1], then describe how our construction encrypts those path secrets using classical and post-quantum KEMs.
 
-Let n be the number of active members, e the epoch number, and d the arity of the current ratchet tree. We consider arities 2, 4, and 8. A node is identified by its position in its ratchet tree. The public copy of the tree records the classical and post-quantum public keys assigned to its nodes. A member’s direct path starts at the parent of its leaf and ends at the root. The member stores the private keys for its leaf and for the nodes on that path whose keys it has received or derived [1]. A node may become ineligible because its secret was available to a removed member.
+## Tree state and update flow
 
-In this model, the epoch state includes the group context, the ratchet tree, and the secrets used to derive the keys for the current epoch. The group is the set of authenticated members sharing the epoch secret for the current epoch. The group context records the group identifier, epoch number, cipher suite, and hashes of the ratchet tree and confirmed handshake transcript [1]. During migration, members also keep the old tree, a fixed mapping from member identities to leaves in the new tree, and authenticated information identifying the transition and tree version. The committer may use an authenticated public key from the old tree to encrypt a path secret for the new tree only if the intended recipients hold the corresponding private key and no removed member knows it. A recipient uses the corresponding private key to recover that secret and derives path secrets up to the root of the new tree. Members derive the commit secret from the path secret at the new root. At most one arity transition is active.
+Each member occupies a leaf and holds its leaf’s private key. Members below an internal node can share that node’s private key. Encrypting one copy of a path secret to the node reaches all members who hold that private key. The public tree records the public keys for the nodes that have keys. A member’s direct path consists of the internal nodes from the parent of its leaf to the root [1].
 
-The adversary may observe, delay, reorder, replay, or modify delivery traffic. Compromising a member may reveal the private data stored by that member, including its tree private keys and any secrets it holds for the current epoch. Confidentiality cannot be expected against an authorized member that currently knows the group secret. The recovery analysis assumes that the adversary has stopped obtaining new private data from the member and that the stated conditions on authentication and recipient selection hold. No availability guarantee is asserted against a delivery service that suppresses messages.
+Consider four members in a binary tree, with members 1 and 2 under one parent and members 3 and 4 under the other. When member 1 commits an update, it generates fresh keys for its leaf and samples a path secret for the parent it shares with member 2. It derives the root path secret from that first secret and generates new keys for both internal nodes. The Commit carries the fresh public keys and two encrypted path secrets, assuming members 3 and 4 hold their parent’s private key. Member 1 encrypts the first path secret to member 2’s leaf key. It encrypts the root path secret to the shared key of the node above members 3 and 4 [1].
+
+Member 2 decrypts the first path secret and derives the root path secret from it. Members 3 and 4 decrypt the root path secret directly. Each recipient can derive the updated node keys from the point where it joins the committer’s path up to the root. All four members derive the commit secret from the root path secret and use it in the MLS key schedule to advance to the next epoch [1].
+
+Our construction follows the same sequence in a tree of arity two, four, or eight. Each node with usable key material has both a classical and a post-quantum key pair. At each updated internal node, the intended recipients are the members in its child subtrees outside the committer’s branch. The committer uses both KEMs to establish the key material that protects the encrypted copy sent to each selected node. During migration, Section 4 allows some of those copies to be encrypted using eligible keys retained from the old tree.
+
+## Secret derivation and key encapsulation
+
+The committer generates fresh keys for its leaf and samples a path secret for the first internal node it updates. For a node v on that path, ps_v is its path secret and ns_v is the node secret used to generate its keys. KDFExpand expands an existing secret for a specific purpose. In the equations, a comma separates function arguments, and || concatenates byte strings.
+
+The context ctx_(v,e) records the group identifier, epoch number, tree version, arity, and node identity. The node identity is the node’s position in that tree. The application assigns the group identifier to distinguish this MLS group from others [1]. In Equation (1), the expansion takes the path secret and uses the label “node” to derive the node secret.
+
+@eq ns_{v} = KDFExpand(ps_{v}, "node" || ctx_{v,e})
+
+The committer expands the node secret with separate labels to obtain one seed for each KEM’s key-generation algorithm. To advance up the path, it uses the label “path” to expand the current path secret into the parent’s path secret according to Equation (2). It repeats these derivations up to the root.
+
+@eq ps_{parent(v)} = KDFExpand(ps_{v}, "path" || ctx_{v,e})
+
+Once the new keys and path secrets are ready, the committer selects existing keys with which to encrypt each path secret. In Equations (3)–(5), v denotes a selected recipient node. The classical encapsulation for that node yields a shared secret ss_v^C and a ciphertext ct_v^C. At a path level j, the mKyber encapsulation yields the corresponding shared secret ss_v^PQ, a common ciphertext component u_j for the level, and the component w_(j,v) for node v. Alwen et al. write this recipient component as v_i, where i indexes a recipient in their encapsulation batch [2]. The public keys in a batch must belong to the same mKyber parameter domain.
+
+Equation (3) uses KDF to combine the two shared secrets and the other binding inputs into one hybrid shared secret. The label label_v combines the fixed string “HybridTreeKEM-Node” with the group identifier, epoch number, tree version, arity, and recipient-node index. The fixed string identifies the purpose of this derivation. Encode(pk_v^C) gives both sides the same byte representation of the recipient’s classical public key.
+
+@eq hs_{v} = KDF(ss_{v}^{C} || ss_{v}^{PQ} || ct_{v}^{C} || Encode(pk_{v}^{C}) || label_{v})
+
+Equation (3) includes the mKyber shared secret as its post-quantum input. Section 2.4 explains how the derivation of that secret binds the post-quantum ciphertext under the assumptions of the per-recipient C2PRI argument. Applying the X-Wing proof approach to Equation (3) also requires verifying the combiner’s other assumptions [9]. The protocol must authenticate the ciphertexts together with the information identifying the recipient node, group, and transition state.
+
+The committer expands the hybrid shared secret into the encryption key and nonce in Equation (4). It uses them to encrypt the path secret ps_target that the selected recipients need, as shown in Equation (5). The associated data aad_v binds this ciphertext to the intended group and transition state.
+
+@eq (k_{v}, nonce_{v}) = KDFExpand(hs_{v}, "path-encryption" || ctx_{v,e})
+
+@eq c_{v}^{path} = AEAD.Seal(k_{v}, nonce_{v}, aad_{v}, ps_{target})
+
+The Commit carries the fresh public keys and the ciphertexts needed to recover the path secrets. For each selected recipient node, it carries the classical KEM ciphertext, the recipient-specific mKyber component, and the encrypted path secret. It carries the common mKyber component once per used level. Each recipient uses the private keys for its selected node to decapsulate both KEM components, recomputes the key and nonce, and checks the authenticated ciphertext when recovering its path secret. From that secret, it derives the updated node keys up to the root and the commit secret for the MLS key schedule.
+
+## State and assumptions
+
+The group consists of the authenticated members that share the epoch secret. Each member keeps the MLS group context, its view of the public tree, the private keys it has obtained for its leaf and direct path, and the secrets for the current epoch. The group context records the group identifier, epoch number, cipher suite, and the tree and transcript hashes [1]. During migration, members also retain the old-tree keys still needed for delivery and track the authenticated transition information described in Section 4.
+
+We consider an adversary that can observe, delay, reorder, replay, or modify delivery traffic. Compromising a member can reveal its tree private keys and current epoch secrets. The recovery analysis in Section 5 assumes that the adversary has stopped obtaining new state from the affected member. A member that remains authorized and knows the group secret can read group messages. A delivery service that suppresses Commits can prevent progress.
+
+Equations (1)–(5) describe the proposed construction. A complete specification still needs to fix the byte encodings, choice of KDF, division of its output into key and nonce, encoding of associated data, and nonce management for repeated delivery. Section 5 discusses the security assumptions that such a specification would need to satisfy.
 
 Table 2 lists the symbols used in the protocol description and cost analysis.
 
@@ -94,8 +134,8 @@ ss_{v}^{PQ}, hs_{v} | Post-quantum shared secret and hybrid shared secret, respe
 (u,v_{i}), (u_{j},w_{j,v}) | Common and recipient ciphertext components in mKyber, and the corresponding pair at level j for node v in this scheme.
 k_{v}, nonce_{v}, c_{v}^{path} | Encryption key, nonce, and authenticated ciphertext of the path secret, respectively.
 KDF, KDFExpand, Encode | Combiner derivation, labeled expansion from an existing secret, and prescribed byte encoding, respectively.
-q_{e}, B_{d}, B_{d′}, B_{tr}, Δ | Forecast update count, costs per update at current and target arities, charged transition cost, and minimum required net saving. Costs and savings are in bytes.
-S, M(v), C | Intended recipient set, current leaves covered by node v, and selected cover of recipient nodes, respectively.
+q_{e}, B_{d}, B_{d′}, B_{tr}, Δ | Forecast update count, costs per update at current and target arities, extra cost of the transition Commit, and minimum required net saving. Costs and savings are in bytes.
+S, M(v), C | Intended recipient set, current members covered by node v, and selected cover of recipient nodes, respectively.
 C_{leaf}, C_{ideal}, C_{new}, C_{old} | Recipient node counts for individual delivery, the fully populated reference, the new tree, and the old tree, respectively.
 H_{new}, H_{old}, θ_{new}, θ_{old} | Normalized delivery savings for the new and old trees, followed by their retirement thresholds.
 h, L, q_{j}, R | Published internal node key pairs, used path levels, recipient nodes at level j, and total recipient nodes across levels, respectively.
@@ -103,115 +143,88 @@ B_{core}, h_{d}(n), B_{healthy}(d,n) | Modeled key and KEM bytes, rounded tree h
 B_{first}, B_{old}, B_{new}, Q | First transition cost, old and new reference costs per update, and required number of later updates, respectively. Costs are in bytes.
 s, t, p_{s}(t), E[c_{s}(t)] | Subtree size, number of member updates, probability of at least one update in the subtree, and expected delivery cost in node keys, respectively.
 
-## Secret derivation and key encapsulation
-
-KDF and KDFExpand denote two roles in our equations. KDF combines the shared secrets from encapsulation with the other inputs in Equation (3) into one hybrid shared secret. KDFExpand takes a secret already available to the member and uses a label and context to produce the bytes needed for a specified purpose, such as a node secret, a parent path secret, or the key and nonce used for encryption.
-
-For node v, ps_v denotes a path secret and ns_v a node secret. Context ctx_(v,e) contains the MLS group identifier, epoch number, tree version, arity, and node identity. The node secret is computed as follows:
-
-@eq ns_{v} = KDFExpand(ps_{v}, "node" || ctx_{v,e})
-
-Given ps_v, the parent’s path secret is computed as follows:
-
-@eq ps_{parent(v)} = KDFExpand(ps_{v}, "path" || ctx_{v,e})
-
-The committer derives two seeds from the node secret. It uses one label for the seed of the classical key pair and another label for the seed of the post-quantum key pair. It passes each seed to the corresponding key generation algorithm. These labels distinguish the two seed derivations from each other and from the derivation of the parent’s path secret. Equations (1) and (2) describe how to derive the node secret and the parent’s path secret. The choice of KDF and the byte encodings remain to be specified.
-
-The committer derives the new path secrets and public keys before assembling the update path. For each updated level, it selects the recipient nodes that cover the intended members and encapsulates using their existing public keys. It combines the resulting shared secrets to derive the symmetric key and nonce, then encrypts the path secret.
-
-The Commit carries the fresh public keys for the updated path and, for each selected recipient node, the classical KEM ciphertext, the post-quantum ciphertext material, and the encrypted path secret. In the multi-recipient case, the committer includes the common post-quantum ciphertext component once per used level and the remaining component for each recipient node.
-
-For a recipient node v, classical encapsulation yields a shared secret ss_v^C and ciphertext ct_v^C. The post-quantum component yields ss_v^PQ and recipient ciphertext material. In the multi-recipient case, a path level uses a shared mKyber component u_j and recipient components w_(j,v). The latter notation avoids confusing the recipient node v with the original mKyber ciphertext symbol v_i. Every key in an encapsulation set must belong to the same public mKyber parameter domain.
-
-The hybrid shared secret for recipient node v is
-
-@eq hs_{v} = KDF(ss_{v}^{C} || ss_{v}^{PQ} || ct_{v}^{C} || Encode(pk_{v}^{C}) || label_{v})
-
-Here label_v binds the string “HybridTreeKEM-Node” to the group identifier, epoch, tree version, arity, and recipient-node index. Encode(pk_v^C) gives the bytes of the recipient’s classical public key in a prescribed format. This format lets the sender and recipient supply the same key bytes to the KDF. Equation (3) omits the post-quantum ciphertext as a direct input to the combiner. Theorem 1 of the X-Wing paper uses C2PRI of the underlying KEM in its proof based on the strong Diffie–Hellman assumption [9]. Theorem 5 of Alwen et al. establishes ciphertext collision resistance for their FO construction, which rejects invalid ciphertexts and returns a hash of the recovered message for valid ones [12]. The mKyber decapsulation in [2] returns a fallback key for invalid ciphertexts and includes the ciphertext when deriving the output key. Using the conditional C2PRI result from Section 2.4 in the X-Wing proof approach for Equation (3) still requires justifying the other assumptions of the combiner theorem. The delivery context must still bind the intended recipient and be authenticated as protocol data.
-
-@eq (k_{v}, nonce_{v}) = KDFExpand(hs_{v}, "path-encryption" || ctx_{v,e})
-@eq c_{v}^{path} = AEAD.Seal(k_{v}, nonce_{v}, aad_{v}, ps_{target})
-
-The associated data binds delivery to the intended group and transition state. A receiver decapsulates both components, reconstructs (3) and (4), and authenticates (5). A failure rejects the delivery. The recovered path secret is propagated upward to the new root and then to the commit secret. That secret enters the MLS key-schedule interface; the abbreviated schedule equations used here are not a substitute for the full labeled RFC derivations.
-
-The present specification does not fully fix canonical encodings, KDF instantiation, output partitioning, associated-data serialization, or nonce management for every repeated delivery. Equations (1)–(5) therefore describe a proposed construction rather than an interoperable cryptographic specification. Fresh encapsulations and unique, authenticated delivery context are necessary obligations; their adequacy needs a construction-specific analysis. These unresolved choices limit the security conclusions that can be drawn from the design.
-
 # Adaptive tree migration
+
+An increase in arity changes where members sit in the tree. At the start of migration, most internal nodes in the new tree have no shared keys. Our mechanism uses the new tree to generate path secrets and the commit secret, and temporarily retains eligible old-tree keys to deliver some of those path secrets. The group continues through a single sequence of epochs while it retains both trees. Later Commits can establish keys at previously blank nodes in the new tree, reducing the need to use the old keys.
 
 ## Starting and executing a transition
 
-We propose increasing arity once the group has remained large enough and the projected net communication savings exceed a chosen minimum. The illustrative policy requires at least 128 members for five epochs to change the arity from two to four, and at least 2,048 members for ten epochs to change it from four to eight. These settings are policy choices, not empirically optimized constants. Let q_e be the forecast number of future Commits with an update path. For current arity d, B_d is the modeled communication cost in bytes per update once the current tree is fully populated. For target arity d′, B_dprime is the corresponding cost for the fully populated target tree. Let B_tr be the transition cost charged to the comparison. The threshold Δ is the minimum net saving in bytes that the group requires before it starts a transition. The migration condition is
+The initiating committer assigns current members to leaves in the new tree. It includes the target arity, new tree version, and leaf assignment in the authenticated Commit. It generates fresh keys for its own leaf and for the internal nodes it updates up to the new root. Other internal nodes initially have no key pairs.
+
+For each updated internal node in the new tree, the committer identifies the members in the child subtrees outside its own branch. These members need that node’s path secret. The committer first uses eligible internal keys from the new tree. For recipients still uncovered, it uses eligible internal keys from the old tree, then current leaf keys if needed. Section 4.2 gives the conditions for selecting the keys. A member recovers the path secret addressed to it and derives the remaining secrets up to the new root.
+
+Figure 1 shows a binary-to-four-ary transition with eight existing members and eligible old-tree keys. Member 1 is the committer. It samples a path secret for node A, the parent of its leaf in the new tree, and derives the new root path secret. The Commit announces fresh public keys for leaf 1, A, and the new root, as well as the arity, tree version, and member-to-leaf assignment.
+
+Members 2–4 need A’s path secret. Member 1 encrypts it once to member 2’s current leaf keys and once to the old node covering members 3–4. These three members recover A’s path secret using the matching private keys and derive the new root path secret. Members 5–8 are in the other branch. Their new parent has no shared key, so member 1 encrypts the new root path secret once to old node R. All four members use R’s private keys to recover that secret. The Commit carries the ciphertexts for these three deliveries. All eight members use the new root path secret to derive the commit secret.
+
+@figure migration.png|Transition Commit from member 1. The left panel marks the existing keys used to encrypt path secrets. The right panel marks the nodes with fresh keys after the Commit and shows only branches containing members.
+
+@algorithm Starting and advancing a migration
+> 1. The committer verifies the current authenticated group state and checks the migration conditions and that no transition is active.
+> 2. It assigns members to leaves in the target tree and includes the target arity, new tree version, and leaf assignment in the authenticated Commit.
+> 3. It generates fresh keys for its leaf, samples the first path secret, and derives the path secrets and node keys up to the new root.
+> 4. At each updated internal node, it selects recipients in the child subtrees outside its branch. It covers them with eligible internal keys from the new tree, then eligible internal keys from the old tree, then individual leaf keys. The selected nodes must satisfy Equation (7).
+> 5. It encrypts the path secret for each selected node as in Section 3.2 and broadcasts the KEM ciphertexts, encrypted path secrets, and fresh public keys in the authenticated Commit.
+> 6. Recipients verify the Commit and transition information. Each recovers its path secret, derives the keys up to the new root, and checks its derived public keys against those in the Commit before accepting the new tree.
+> 7. Members derive the commit secret from the new root path secret. Later Commits can establish keys at other internal nodes. Members use Section 4.3 to decide when to discard the old tree.
+
+The decision to send the first transition Commit depends on group size and projected savings. In the illustrative policy, a change from arity two to four requires at least 128 members for five epochs. A change from four to eight requires at least 2,048 members for ten epochs.
+
+Let q_e be the forecast number of later Commits with an update path. Let B_d and B_d′ be the modeled bytes per update in the fully populated current and target trees, respectively. Their difference estimates the saving per later update. The first transition Commit costs B_tr extra bytes compared with an ordinary update in the old tree. The transition starts when the projected savings over the forecast exceed that extra cost by more than the chosen threshold Δ.
 
 @eq q_{e}(B_{d} - B_{dprime}) - B_{tr} > Delta
 
-The cost convention must specify whether B_tr means total transition cost or only excess over staying in the old tree. Mixing the conventions changes the trigger. The group-size condition alone is insufficient: a group that soon shrinks or stops updating may never recover the setup cost. The choice of forecast horizon and minimum net savings threshold depends on the expected workload.
+If the group shrinks or sends fewer updates than forecast, the realized savings may fall short. The expected workload informs both the forecast and the threshold.
 
-On accepting a transition commit, members agree on the target arity, tree version, leaf mapping, and transition state. The new internal nodes begin blank; the initiating commit materializes its direct path. For every recipient subset needing a particular new-tree path secret, delivery first uses eligible new-tree nodes, then suitable nodes of the old tree, and finally individual current leaves. The choice operates over subsets, not as a global minimum between two scalar cost totals.
+## Selecting recipients and handling membership changes
 
-@algorithm Starting and advancing a migration
-> 1. Check the authenticated current state, policy conditions, and absence of another active transition.
-> 2. Fix the target arity and identity-to-leaf mapping; bind them to the next accepted group state.
-> 3. Initialize the new tree and derive fresh secrets on the committer's new direct path.
-> 4. Partition each intended recipient set using eligible new nodes, suitable nodes of the old tree, then current leaves.
-> 5. Encapsulate per nonempty level and encrypt each required path secret under the hybrid construction.
-> 6. Authenticate and process the commit; reject inconsistent versions, mappings, recipients, or derivations.
-> 7. Continue deriving commit secrets from the new tree and reevaluate delivery costs after accepted changes.
-
-Algorithm 1 summarizes the migration lifecycle at the design level. The precise cryptographic encodings remain to be specified. Figure 1 shows how the committer can use an old tree key to encrypt a path secret for the new root. Members use that path secret to derive the commit secret.
-
-@figure migration.png|Old tree delivery during lazy migration. For eight members, the new four-ary structure has a populated left path and a blank right internal node. An eligible old node covering members 5–8 can deliver the new root path secret. Members derive the commit secret from the path secret at the new root.
-
-## Eligibility and membership changes
-
-Let S be the authorized recipient set for one delivery, and M(v) the set of current leaves associated with a selected node. A cover C must satisfy
+For a path secret, let S contain the intended recipients, M(v) contain the current members whose leaves are at or below node v in its tree, and C contain the selected recipient nodes. The committer must select nodes that cover only members of S, cover every member of S, and have no overlapping coverage. Equation (7) states these requirements for nodes v and w in C.
 
 @eq M(v) ⊆ S,   ⋃_{v∈C} M(v) = S,   M(v) ∩ M(w) = ∅  for v ≠ w
 
-Equation (7) is a set-cover condition, not a complete security predicate. Each selected node must also have a usable authenticated key, and the recipients represented by it must possess the corresponding private state. Most importantly, a removed member that previously knew that key must not retain access to newly delivered secrets through it. Eligibility therefore depends on historical knowledge of the key, not merely the present labels below its node.
+Coverage alone is insufficient. A selected node must have authenticated public keys, the intended recipients must hold the matching private keys, and no removed member may have held those private keys. A removal can therefore rule out a key even if all the members still below the node should receive the secret. The committer tries eligible descendants of that node and uses current leaf keys for any members still uncovered.
 
-A removal invalidates affected path keys in both retained structures before selecting recipients for the next secret. Invalidated old nodes must be decomposed into safe descendants or replaced by current leaf delivery. New members conceptually join only the new tree and receive their initial state through a Welcome mechanism; they cannot be assumed to know old internal keys. This join behavior is a design requirement. A complete treatment must define how the authenticated mapping changes and how a new member obtains consistent state without receiving obsolete secrets.
+For example, if member 5 in Figure 1 is removed after holding the keys of old node R, the committer cannot use R for a fresh path secret for members 6–8. It could encrypt separately to member 6’s leaf keys and to the old node shared by members 7 and 8, provided those keys remain eligible.
 
-Removing leaves can make an apparently mature tree less useful for the next committer. Updating one branch also does not populate every other branch. Migration progress should be assessed using the recipient sets actually under consideration, with an explicit aggregation convention if a group-wide statistic is desired. Node counts alone do not determine delivery cost.
+A joining member is assigned a leaf in the new tree. As in MLS, a Welcome message supplies its initial group state [1]. The migration design still needs to specify how later changes to the member-to-leaf assignment are authenticated and what the Welcome carries to initialize the new member while withholding secrets from the old tree.
 
-## Cost normalized retirement
+## When to discard the old tree
 
-For the same target set, let C_leaf count leaf-only delivery endpoints, C_ideal count endpoints in the chosen fully populated reference, and C_new and C_old count delivery using the new and old structures separately. When C_leaf is strictly larger than C_ideal, define
+As members update paths in the new tree, more branches can acquire shared keys. We compare how many copies of one path secret the committer would need to encrypt to the same recipient set S under four conditions. C_leaf counts one copy per member. C_ideal is the fewest copies in a fully populated target tree with the same leaf assignment and all internal keys usable. C_new and C_old are the fewest copies using eligible internal keys from the current new tree or from the retained old tree, respectively. Both comparisons allow current leaf keys when needed.
+
+When leaf-only delivery requires more copies than the fully populated target tree, Equation (8) measures each tree’s savings relative to that reference. Each numerator counts copies saved compared with individual delivery. The denominator counts the copies the fully populated target tree would save. A value of zero means the tree saves no copies. A value of one means it saves as many as the fully populated target tree.
 
 @eq H_{new} = \frac{C_{leaf} - C_{new}}{C_{leaf} - C_{ideal}},   H_{old} = \frac{C_{leaf} - C_{old}}{C_{leaf} - C_{ideal}}
 
-The retirement rule is
+For members 5–8 in Figure 1, individual delivery requires four copies. The fully populated new tree would require one copy, encrypted to their shared parent. Since that parent has no keys, the current new tree still needs four copies. The old tree needs one copy via node R. Thus H_new = 0 and H_old = 1 for these recipients, which favors retaining the old tree.
 
-@eq retire ⇐ (H_{new} ≥ theta_{new}) ∨ (H_{old} < theta_{old})
+Equation (9) permits discarding the old tree when the new tree saves enough copies or the old tree saves too few. For a change from arity two to four, the illustrative thresholds are θ_new = 0.70 and θ_old = 0.50. For a change from four to eight, the new-tree threshold rises to 0.80.
 
-For 2-to-4 migration it proposes theta_new = 0.70 and theta_old = 0.50; for 4-to-8 migration the new-tree threshold becomes 0.80. The disjunction permits retirement either because the new tree is sufficiently useful or because the old tree provides too little communication saving. It does not require both conditions.
+@eq discard old tree ⇐ (H_{new} ≥ theta_{new}) ∨ (H_{old} < theta_{old})
 
-These ratios measure communication savings. Their range is not automatically [0,1]: for example, delivery through the old tree at a lower cost than the selected ideal new-tree reference produces H_old greater than one. Equal leaf and ideal costs make the denominator zero. A complete policy must define what happens for zero denominators and out-of-range values. Equation (8) defines unmodified ratios on the stated domain, and Equation (9) specifies the retirement condition.
+The example evaluates one delivery. A group-wide policy must specify how to combine results across different recipient sets. It must also decide how to handle a zero denominator, which occurs when individual delivery and the fully populated reference require the same number of copies, and values above one, which can occur when the old tree needs fewer copies than the reference.
 
-Retirement must be an authenticated state change accepted consistently by remaining members, followed by removal of the retained old-key envelope. Cost authorization alone cannot perform this change. Nor does local erasure delete copies obtained by an adversary. The illustrative update windows are planning heuristics and do not establish a fixed number of commits for either retirement or security recovery.
+After members accept an authenticated retirement change, they discard the old tree and erase its retained private keys. Section 5 examines how retaining those keys affects forward secrecy and recovery after compromise.
 
-# Conditional security analysis
+# Security analysis
 
-## Confidentiality and authentication obligations
+## Confidentiality and authentication
 
-The intended hybrid property is that path-secret confidentiality survives failure of one key-establishment component. Published KEM and combiner theorems provide the relevant primitive guarantees, including the FO ciphertext-resistance result discussed in Section 2.4 [8, 9, 12]. As discussed after Equation (3), a proof following this approach must establish the required ciphertext property for the chosen mKyber decapsulation and check the combiner’s assumptions for the KDF, encapsulations, and encodings. Correct authenticated encryption, authenticated public keys, and independent component randomness are additional obligations. A complete computational proof for the composed migration protocol remains to be supplied.
+The hybrid construction aims to keep path secrets confidential when at least one KEM remains secure and the combiner’s security assumptions hold [8]. The X-Wing proof approach discussed after Equation (3) requires ciphertext second-preimage resistance (C2PRI) [9]. For a fixed recipient, C2PRI means that finding a different ciphertext that decapsulates to the same shared key as a given honestly generated ciphertext is computationally infeasible, even with the recipient’s private key. Section 2.4 uses the mKyber decapsulation procedure in [2] to argue for this property under the assumption that the final KDF is collision resistant. Applying this approach to Equation (3) still requires checking the combiner’s other assumptions, including independent randomness for the two encapsulations. A formal security proof for the proposed migration mechanism remains open.
 
 The transition adds an authentication obligation beyond encapsulation. Members must agree on which tree supplies the commit secret, its arity and version, the fixed leaf mapping, and the old keys eligible for encryption. Otherwise, even an honestly encrypted path secret could be interpreted in different trees. A receiver should accept state changes only after validating the commit and its bound transition context. A precise proof would have to connect these checks to a group-state agreement invariant across adds, removals, updates, and retirement. The existing symbolic proof for standard TreeKEM cannot simply be reused [10].
 
-The hybrid encapsulation design does not itself specify a post-quantum replacement for classical signatures. A post-quantum confidentiality aspiration therefore must not be described as full protection against an active quantum adversary capable of forging the retained classical signatures. In particular, the design must distinguish a passive adversary recording traffic for later decryption from an attacker that can already impersonate members. Credential compromise and credential recovery also require their own model.
+The hybrid KEM supplies the key material for encrypting the path secret. MLS uses a digital signature to authenticate the sender of a Commit [1]. The analysis of hybrid key establishment assumes that Commit authentication remains secure.
 
 ## Forward secrecy and retained state
 
-Forward secrecy requires protection of earlier traffic after later state compromise. One-way path derivation and erasure of obsolete state support this goal only under an appropriate key-evolution argument. Retaining the old tree deliberately extends the lifetime of some old private keys. A later compromise of a retained key may expose recorded migration ciphertexts addressed to that key. Whether those recovered path secrets expose a particular earlier epoch additionally depends on the key-schedule state available to the adversary. Retention therefore changes the relevant exposure window and cannot be dismissed as a harmless storage optimization.
-
-A complete protocol needs explicit key lifetimes and a record of which key generations were available to which members. It must invalidate removed-member knowledge, erase superseded state when no longer needed, and reject reuse of a retired version. Removing retained state does not establish that no earlier copies exist. The available evidence does not provide a general secure-erasure theorem.
+Forward secrecy during migration remains unproven. In MLS, deleting old ratchet-tree private keys helps protect earlier epochs after a later compromise [1]. During migration, some of these keys remain usable. If an attacker records a migration Commit and later obtains the retained keys needed to decapsulate both KEM components, the attacker can recover the path secret encrypted for that node. Deriving that epoch’s message keys also requires the MLS key-schedule inputs listed in Section 5.3.
 
 ## Post compromise recovery can be group wide
 
-Consider an attacker who copied a private key from the old tree and the secrets needed from the preceding epoch. If a later commit still encrypts a useful new-tree path secret to that old key, the attacker can recover it and derive upward to the new root. With the necessary previous key-schedule inputs, the attacker can continue deriving the group’s secrets for subsequent epochs. The disclosure is not confined to the leaves below that old node: the recovered root contribution affects the group's common secret.
+Consider an attacker who knows a retained old-tree node’s classical and post-quantum private keys. If a later Commit encrypts a fresh path secret to that node, the attacker can recover the path secret and derive the new root path secret and the commit secret from it. In MLS, deriving the new epoch’s secrets also uses the init secret from the preceding epoch, the new group context, and any pre-shared key material used for the new epoch [1]. If the attacker also has these inputs, it can derive the keys that protect messages for the whole group in that epoch.
 
 Consequently, recovery requires that the attacker lose access to every delivery route capable of revealing the fresh contribution, under the relevant compromise scenario. An honest update is insufficient if the same contribution remains accessible through a key from the old tree already known to the attacker. Continued compromise or an authorized malicious recipient prevents the desired recovery regardless of arity. This is a conditional argument about secret dependencies.
-
-Neither H_new nor H_old measures adversarial knowledge. A high H_new can coexist with one unsafe retained route, and a low H_old says little about the confidentiality of the routes still used. A security-driven retirement policy would need additional freshness and knowledge conditions. Without assumptions about update scheduling, honest entropy injection, and elimination of compromised routes, no finite bound on post-compromise recovery follows from the proposed cost thresholds.
 
 # Communication and resource analysis
 

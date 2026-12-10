@@ -8,6 +8,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from lxml import etree
+from reportlab import rl_config
 from reportlab.pdfgen import canvas
 import pypdfium2 as pdfium
 import re,json,math,hashlib
@@ -20,44 +21,74 @@ def el(tag,**attrs):
     return e
 
 def diagram():
-    p=O/'migration_figure.pdf'
-    c=canvas.Canvas(str(p),pagesize=(660,250))
-    c.setTitle('Gradual tree migration schematic')
-    def text(x,y,t,size=10):
-        c.setFillColorRGB(0,0,0);c.setFont('Helvetica',size);c.drawCentredString(x,y,t)
-    def edge(a,b,dashed=False):
-        c.setStrokeColorRGB(.25,.25,.25);c.setLineWidth(.8)
-        c.setDash(3,2) if dashed else c.setDash()
-        c.line(*a,*b);c.setDash()
-    def node(x,y,t,blank=False):
-        c.setFillColorRGB(1,1,1) if blank else c.setFillColorRGB(.88,.91,.93)
-        c.setStrokeColorRGB(.12,.12,.12);c.circle(x,y,12,stroke=1,fill=1)
-        text(x,y-3,t,9)
-    text(150,231,'Retained binary tree',12)
-    text(510,231,'New four-ary tree',12)
-    # Old tree has four levels; explicit leaf sets.
-    root=(150,202);parents=[(80,163),(220,163)]
-    bottoms=[(45,122),(115,122),(185,122),(255,122)]
-    for pnt in parents:edge(root,pnt)
-    for i,pnt in enumerate(bottoms):edge(parents[i//2],pnt)
-    for i in range(8):
-        x=26+i*35;edge(bottoms[i//2],(x,77));node(x,77,str(i+1))
-    node(*root,'old');node(*parents[0],'L');node(*parents[1],'R')
-    for i,pnt in enumerate(bottoms):node(*pnt,str(2*i+1)+'-'+str(2*i+2))
-    nr=(510,202);np=[(440,140),(580,140)]
-    for pnt in np:edge(nr,pnt)
-    for i in range(8):
-        x=390+i*35;edge(np[i//4],(x,77));node(x,77,str(i+1))
-    node(*nr,'new');node(*np[0],'A');node(*np[1],'',True)
-    c.setStrokeColorRGB(.15,.15,.15);c.setDash(4,3)
-    c.line(232,170,470,190);c.setDash()
-    c.line(470,190,463,184);c.line(470,190,462,194)
-    text(353,207,'R delivers the new root path secret',9)
-    text(150,40,'R covers members 5-8',10)
-    text(510,40,'Blank node: use a suitable old node',10)
-    text(510,20,'Only the new root drives group state',10)
-    c.save()
-    d=pdfium.PdfDocument(str(p));im=d[0].render(scale=3.2).to_pil();im.save(O/'migration.png')
+    figure = O / 'migration_figure.pdf'
+    c = canvas.Canvas(str(figure), pagesize=(660, 214))
+    c.setTitle('Transition Commit from member 1')
+
+    def text(x, y, label, size=11, bold=False):
+        c.setFillColorRGB(0.10, 0.14, 0.19)
+        c.setFont('Helvetica-Bold' if bold else 'Helvetica', size)
+        c.drawCentredString(x, y, label)
+
+    def edge(parent, child):
+        c.setStrokeColorRGB(0.33, 0.36, 0.39)
+        c.setLineWidth(0.85)
+        c.line(*parent, *child)
+
+    def node(x, y, label='', *, reused=False, updated=False, blank=False):
+        fill = (0.78, 0.87, 0.95) if reused or updated else (1, 1, 1)
+        c.setFillColorRGB(*fill)
+        c.setStrokeColorRGB(0.16, 0.28, 0.40)
+        c.setLineWidth(1.35 if reused or updated else 0.85)
+        if blank:
+            c.setDash(2, 2)
+        c.circle(x, y, 12, stroke=1, fill=1)
+        c.setDash()
+        text(x, y-3.5, label, size=10, bold=reused or updated)
+
+    text(161, 197, 'Old binary tree (retained keys)', size=14, bold=True)
+    text(497, 197, 'New four-ary tree (after the Commit)', size=14, bold=True)
+    old_root = (161, 165)
+    old_children = [(87, 135), (235, 135)]
+    old_pairs = [(53, 105), (125, 105), (197, 105), (269, 105)]
+    old_leaves = [(32+37*i, 69) for i in range(8)]
+    for child in old_children:
+        edge(old_root, child)
+    for i, pair in enumerate(old_pairs):
+        edge(old_children[i//2], pair)
+    for i, leaf in enumerate(old_leaves):
+        edge(old_pairs[i//2], leaf)
+        node(*leaf, str(i+1), reused=i==1)
+    node(*old_root)
+    node(*old_children[0])
+    node(*old_children[1], 'R', reused=True)
+    for i, pair in enumerate(old_pairs):
+        node(*pair, '3–4' if i==1 else '', reused=i==1)
+
+    new_root = (497, 165)
+    new_children = [(424, 120), (570, 120)]
+    new_leaves = [(367+37*i, 69) for i in range(8)]
+    for child in new_children:
+        edge(new_root, child)
+    for i, leaf in enumerate(new_leaves):
+        edge(new_children[i//4], leaf)
+        node(*leaf, str(i+1), updated=i==0)
+    node(*new_root, updated=True)
+    node(*new_children[0], 'A', updated=True)
+    node(*new_children[1], blank=True)
+    text(161, 41, 'Public keys used by member 1')
+    text(161, 22, 'Leaf 2, the node for 3–4, and R', bold=True)
+    text(497, 41, 'Member 1 updates leaf 1, A, and the root', bold=True)
+    text(497, 22, 'The dashed node has no shared key')
+    use_ascii85 = rl_config.useA85
+    try:
+        rl_config.useA85 = False
+        c.save()
+    finally:
+        rl_config.useA85 = use_ascii85
+
+    with pdfium.PdfDocument(str(figure)) as doc:
+        doc[0].render(scale=3.2).to_pil().save(O / 'migration.png')
 
 def mathrun(t,normal=False):
     r=el('m:r');rp=el('m:rPr');rp.append(el('m:sty',**{'m:val':'p'}))

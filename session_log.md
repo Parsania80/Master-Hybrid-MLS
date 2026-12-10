@@ -1,6 +1,6 @@
 # Session log and Codex onboarding
 
-Last updated: 2026-11-28, Asia/Tehran.
+Last updated: 2026-12-10, Asia/Tehran.
 
 ## Start here in a new chat
 
@@ -19,9 +19,9 @@ Current work: an English research article derived from Mohammadreza Parsania's P
 - Authors: **Mohammadreza Parsania and Hamid Mala**. The professor requested removal of the honorific `Dr` from the author line.
 - Latest existing commit when this log was started: `0a406e1` — `docs: clarify MLS epoch definition using RFC 9420`.
 - The November 5 round is in commit ca494c1. The November 9 round and Ver3 are in commit cb05abb. Commits 4cdfe7d and 15cddac record the Ver4 text and math typography revisions. Commit 2dd6f22 records the November 13 Ver5 edits. Commit 8bab457 records the November 18 Section 2 overview in Ver5. Commit 0f493c8 records the November 26 Ver6 review. The November 28 review commit records the notation table and answers to the seven follow-up questions.
-- The current Word, Markdown and clean PDF reflect Ver6. The clean PDF and Ver6 each have 14 pages.
-- Ver1 through Ver5 are prior review copies. ParsaniaPaper-Ver6.pdf highlights changes relative to Ver5. It contains 120 yellow highlights and 11 link annotations pointing to the same bibliography destinations as Ver5.
-- No manuscript change remains pending from the specific editing requests in these chats. Scientific strengthening discussed later remains proposed work, not completed results or an instruction to implement experiments automatically.
+- The current Word, Markdown, and clean PDF reflect Ver7. The clean PDF and Ver7 each have 14 pages.
+- Ver1 through Ver6 are prior review copies. ParsaniaPaper-Ver7.pdf highlights changes relative to the committed Ver6 baseline (fc984c9). The current review PDF incorporates the five photos and the subsequent structural revision of Sections 3 and 4. It has 235 yellow annotations on pages 4–10. The 11 bibliography links retain their destinations.
+- The Ver7 review is in progress. The first five photos and the professor’s subsequent request for a structural revision of Sections 3 and 4 have been addressed. The user will send further photos and comments as the round continues.
 
 ## Files and source hierarchy
 
@@ -36,7 +36,8 @@ Paths below are relative to the repository root unless explicitly absolute.
 | `paper/ParsaniaPaper-Ver3.pdf` | Frozen November 9 review copy and text baseline for Ver4. |
 | `paper/ParsaniaPaper-Ver4.pdf` | Frozen text and typography baseline for Ver5. |
 | `paper/ParsaniaPaper-Ver5.pdf` | Frozen baseline for Ver6. |
-| `paper/ParsaniaPaper-Ver6.pdf` | Current review copy with the November 26 revisions highlighted against Ver5. |
+| `paper/ParsaniaPaper-Ver6.pdf` | Frozen baseline for Ver7. Its own yellow highlights compare Ver6 with Ver5. |
+| `paper/ParsaniaPaper-Ver7.pdf` | Current review copy. Accumulate this round’s edits against Ver6 and show each before/after in chat. |
 | `paper/reviews/ParsaniaPaper-Ver1.pdf` | Preserved original professor-annotated review. Read this to see original annotations and their highlighted anchors. Do not overwrite it with revised output. |
 | `paper/publication_work/paper.md` | Synchronized manuscript text/source with custom directives such as `@title`, `@eq`, `@table`, and `@ref`. Keep it aligned with Word. |
 | `paper/publication_work/build_documents.py` | Existing DOCX/figure builder. Its main entry point builds BOTH paper and research audit and regenerates the figure. Do not run it blindly for a sentence edit. |
@@ -1724,3 +1725,463 @@ Current SHA-256 fingerprints
 - paper/publication_work/paper.md  af8a8143721c726f76300fa6ef05f696a6d11f9bb67f27202d1437d912c22ab4
 - paper/paper.pdf  2bf59c653ea3fdee13816bf6c2deb31ecc1650f989ed8b89a4761ead5c6be67b
 - paper/ParsaniaPaper-Ver6.pdf  a50b755ce1550849219f3025052e2d7d885a31be92326350edabd3257807b983
+
+## 2026-12-10 — Ver7 review, first photograph of Section 3.2
+
+Installed `humanize-academic` from https://github.com/AloneMaster7/Humanize_Academic_Writing (source commit `edebbe348b1e8508f8b00e7dc60104b61a43cfa7`) before starting the round. The user asked for each professor comment, the previous text, and the exact revision in chat. Used Humanize Academic Writing and checked the PDF and Word source.
+
+The photograph shows page 5 of an earlier draft. Ver6 already explained the purpose of `Encode(pk_v^C)` in two sentences, removed the crossed-out ciphertext sentence, and identified the conditional C2PRI result as Section 2.4. The comparison and new yellow highlights use the committed Ver6 text.
+
+Professor’s handwritten points, paraphrased
+
+- In Equations (1) and (2), explain the comma and the double bar.
+- Delete the crossed-out sentence about the choice of KDF and byte encodings.
+- Use “post-quantum encapsulation” and explain what the cited mKyber symbol `v_i` represents.
+- Explain the purpose of “HybridTreeKEM-Node” and the meaning of the group identifier.
+- Explain the meaning of “delivery context” in the sentence after Equation (3).
+
+Defined the group identifier from the GroupContext in RFC 9420 [1] and checked the per-recipient mKyber component in Alwen et al. [2]. The final paragraph of Section 3.2 still records the outstanding implementation and encoding choices. The conditional C2PRI result and the caveat about the combiner’s other assumptions were preserved.
+
+Exact Ver6 and Ver7 source spans
+
+Before
+
+> node identity. The node secret is computed as follows:
+
+After
+
+> node identity. The application assigns the group identifier to distinguish this MLS group from other groups [1]. In these equations, a comma separates function arguments, and || concatenates byte strings. The node secret is computed as follows:
+
+Before
+
+> The choice of KDF and the byte encodings remain to be specified.
+
+After
+
+Sentence deleted.
+
+Before
+
+> . The post-quantum component yields ss_v^PQ and recipient ciphertext material. In the multi-recipient case, a path level uses a shared mKyber component u_j and recipient components w_(j,v). The latter notation avoids confusing the recipient node v with the original mKyber ciphertext symbol v_i. Every key
+
+After
+
+> . The post-quantum encapsulation yields ss_v^PQ and the ciphertext components needed by the recipient. At path level j, the mKyber ciphertext has a common component u_j and a component w_(j,v) for each recipient node v. Alwen et al. denote this per-recipient component by v_i, where i is the recipient’s index in the encapsulation batch [2]. Every key
+
+Before
+
+> Here label_v binds the string “HybridTreeKEM-Node” to the group identifier, epoch, tree version, arity, and recipient-node index.
+
+After
+
+> The label label_v combines the fixed string “HybridTreeKEM-Node” with the group identifier, epoch number, tree version, arity, and recipient-node index. The fixed string identifies this KDF call as the hybrid key derivation for a recipient node.
+
+Before
+
+> The delivery context must still bind the intended recipient and be authenticated as protocol data.
+
+After
+
+> The protocol must authenticate the ciphertexts together with the information identifying the intended recipient node, group, and transition state.
+
+Verification
+
+- Updated four Word paragraphs in Section 3.2 and synchronized the Markdown source, Word document, and clean PDF.
+- All 14 displayed equations, tables, and other Word paragraphs match the baseline.
+- Ver7 has the same 14 pages and text as the clean PDF. The 17 yellow annotations are on pages 6 and 7, which were rendered and visually inspected. The 11 bibliography links retain their destinations.
+- Verified the hashes of frozen Ver1 through Ver6.
+
+## 2026-12-10 — Ver7 review, second photograph of Section 4.1
+
+The second photo is `C:/Users/parsa/Downloads/photo_31693811236_x.jpg`. It shows an earlier draft of Section 4.1. Ver6 already defined the two arities and costs separately and used “threshold” for Δ. The remaining annotations are summarized below.
+
+- Define the transition cost and use consistent terminology instead of “setup cost” or “safety margin.” The professor crossed out the unresolved cost-convention discussion. Equation (6) now charges the extra bytes of the first migration Commit compared with an ordinary old-tree update, following the first-position comparison already used in Equation (13). The forecast covers subsequent Commits with an update path. Table 2 uses the same cost definition.
+- Explain blank internal nodes, identify when an old node is suitable, and remove “two scalar cost totals.” The new wording specifies initial key availability, the committer’s updated path, eligibility of old keys, and leaf fallback for uncovered members.
+- Explain what “bind them to the next accepted group state” means in Algorithm 1 and which participant performs each action. The steps describe the authenticated Commit fields, what the committer encrypts and sends, and what recipients recover and verify.
+- Replace the vague “migration lifecycle” lead-in and make Figure 1 an actual example. The example uses member 1 as the committer, with the old-tree keys assumed eligible. It identifies exactly what is sent and which recipients can recover which secrets. The old nodes provide public keys for encryption by member 1. The updated figure shows those keys, the nodes with new keys, and the branch whose new internal node has no key pair.
+
+Exact source changes relative to the preceding Ver7 draft
+
+Before
+
+> charged transition cost
+
+After
+
+> extra cost of the transition Commit
+
+Before
+
+> be the forecast number of future Commits with an update path.
+
+After
+
+> be the forecast number of Commits with an update path after the transition Commit.
+
+Before
+
+> be the transition cost charged to the comparison.
+
+After
+
+> be the extra communication cost in bytes of the transition Commit compared with an ordinary update in the old tree.
+
+Before
+
+> The cost convention must specify whether B_tr means total transition cost or only excess over staying in the old tree. Mixing the conventions changes the trigger. The group-size condition alone is insufficient: a group that soon shrinks or stops updating may never recover the setup cost.
+
+After
+
+> If the group shrinks or makes fewer updates than forecast, the realized savings may fall short of the extra communication cost of the transition Commit.
+
+Before
+
+> On accepting a transition commit, members agree on the target arity, tree version, leaf mapping, and transition state. The new internal nodes begin blank; the initiating commit materializes its direct path. For every recipient subset needing a particular new-tree path secret, delivery first uses eligible new-tree nodes, then suitable nodes of the old tree, and finally individual current leaves. The choice operates over subsets, not as a global minimum between two scalar cost totals.
+
+After
+
+> The committer includes the target arity, new tree version, and assignment of members to leaves in the authenticated Commit. The new internal nodes initially have no key pairs. The first Commit establishes keys for the internal nodes on the committer’s path to the root. For each path secret, the committer first selects eligible new-tree nodes for the intended recipients. For recipients still uncovered, it may use an old-tree node with authenticated public keys. Every current member the node covers must still need the secret and hold the matching private keys. No removed member may know those keys. It uses individual leaf public keys for any recipients still uncovered.
+
+Before
+
+> 1. Check the authenticated current state, policy conditions, and absence of another active transition.
+
+After
+
+> 1. The committer verifies the current authenticated group state and checks that the migration conditions hold and no transition is active.
+
+Before
+
+> 2. Fix the target arity and identity-to-leaf mapping; bind them to the next accepted group state.
+
+After
+
+> 2. The committer selects the target arity and assigns each member to a leaf in the new tree. It includes the arity, tree version, and leaf mapping in the authenticated Commit.
+
+Before
+
+> 3. Initialize the new tree and derive fresh secrets on the committer's new direct path.
+
+After
+
+> 3. The committer initializes the new tree and generates fresh keys for its leaf. It samples the first path secret and derives the remaining path secrets and node keys up to the root.
+
+Before
+
+> 4. Partition each intended recipient set using eligible new nodes, suitable nodes of the old tree, then current leaves.
+
+After
+
+> 4. For each path secret, the committer covers the intended recipients with eligible new-tree nodes, then eligible old-tree nodes, then individual leaves.
+
+Before
+
+> 5. Encapsulate per nonempty level and encrypt each required path secret under the hybrid construction.
+
+After
+
+> 5. At each level with recipients, the committer encapsulates using the selected public keys and encrypts the path secret for each selected node. It broadcasts these ciphertexts and the fresh public keys in the authenticated Commit.
+
+Before
+
+> 6. Authenticate and process the commit; reject inconsistent versions, mappings, recipients, or derivations.
+
+After
+
+> 6. Recipients verify the Commit and its transition data. Each recovers its path secret and checks that the public keys it derives match those in the Commit before accepting the new tree.
+
+Before
+
+> 7. Continue deriving commit secrets from the new tree and reevaluate delivery costs after accepted changes.
+
+After
+
+> 7. Members derive the commit secret from the new root path secret and reevaluate delivery costs after each accepted change.
+
+Before
+
+> Algorithm 1 summarizes the migration lifecycle at the design level. The precise cryptographic encodings remain to be specified. Figure 1 shows how the committer can use an old tree key to encrypt a path secret for the new root. Members use that path secret to derive the commit secret.
+
+After
+
+> Figure 1 shows a transition with eight existing members and eligible old-tree keys. Member 1 is the committer. It samples a path secret for node A and derives the new root path secret from it. The Commit carries the target arity, tree version, leaf mapping, and fresh public keys for leaf 1, A, and the new root. It also carries the KEM ciphertexts and encrypted path secrets for the selected recipients.
+>
+> For members 2–4, member 1 encrypts A’s path secret twice using the hybrid construction in Section 3.2. It uses member 2’s leaf public keys for one copy and the public keys of the old node covering members 3–4 for the other. Members 2–4 recover A’s secret using the matching private keys and derive the new root path secret.
+>
+> The new internal node above members 5–8 has no key pair. Member 1 uses the public keys of the old node R to encrypt the new root path secret once for those four members. They recover it with R’s private keys. All eight members use the new root path secret to derive the commit secret.
+
+Before
+
+> Old tree delivery during lazy migration. For eight members, the new four-ary structure has a populated left path and a blank right internal node. An eligible old node covering members 5–8 can deliver the new root path secret. Members derive the commit secret from the path secret at the new root.
+
+After
+
+> Transition Commit from member 1. The left panel marks the existing keys used to encrypt path secrets. The right panel marks the nodes with fresh keys after the Commit and shows only branches containing members.
+
+Verification
+
+- Updated Figure 1 in the Word manuscript and its vector, PNG, and builder sources. Synchronized the Word, Markdown, clean PDF, and highlighted Ver7.
+- Verified all 14 displayed equations, the numerical table entries, and all 11 bibliography links. Inspected pages 5–14 after reflow. The clean and highlighted PDFs both have 14 pages and identical text.
+- Highlights are cumulative against frozen Ver6. Ver7 contains 60 yellow annotations on pages 5–8, covering only the first two photos in this round.
+- Verified the hashes of frozen Ver1 through Ver6.
+
+## 2026-12-10 — Ver7 review, third photograph of Sections 4.2 and 4.3
+
+The photo shows an earlier draft of the remainder of Section 4. The handwritten comments ask for a more precise account of migration, a reason for Equation (7), explicit public-key eligibility and membership terminology, a clearer Section 4.3 heading, definitions of the delivery counts, and a plain-language explanation of both fractions in Equation (8). The annotations on Equation (9) ask what is retired and what “it” refers to in the threshold paragraph.
+
+- Connected Equation (7) to recipient selection in Algorithm 1. Defined M(v) in terms of current members, so the sets refer to the same identities across the two trees. Explained complete, nonoverlapping coverage and kept the separate checks on public keys and private-key knowledge.
+- Replaced “safe descendants,” “leaf delivery,” “authenticated mapping,” and “obsolete secrets” with concrete actions. Added a removal example using member 5 and old node R from Figure 1. The join paragraph distinguishes the Welcome message used in MLS [1] from the remaining migration-specific design work.
+- Replaced the vague discussion of aggregation and maturity in Section 4.2 with a link to the delivery comparison, and revised the final step of Algorithm 1 to explain how later Commits fill blank nodes and when Section 4.3 applies.
+- Renamed Section 4.3 “When to discard the old tree.” Defined the four counts for the same recipient set. For members 5–8 in Figure 1, the counts in leaf-only, fully populated target, current new, and old trees are 4, 1, 4, and 1, respectively. Equation (8) therefore gives 0 for the new tree and 1 for the old tree.
+- Made “discard old tree” the action in Equation (9) and replaced “it proposes” with an explicit reference to the rule. Preserved the inequalities and threshold values. Replaced “unmodified ratios on the stated domain” with an explanation of how a value can exceed one or the denominator can be zero. A group-wide policy for combining results across recipient sets remains a design choice.
+
+Exact source changes relative to the preceding Ver7 draft
+
+Before
+
+> Members derive the commit secret from the new root path secret and reevaluate delivery costs after each accepted change.
+
+After
+
+> Members derive the commit secret from the new root path secret. Later Commits can establish keys at previously blank nodes on the paths they update. Members use the rule in Section 4.3 to decide when to discard the old tree.
+
+Before
+
+> 4. For each path secret, the committer covers the intended recipients with eligible new-tree nodes, then eligible old-tree nodes, then individual leaves.
+
+After
+
+> 4. For each path secret, the committer covers the intended recipients with eligible new-tree nodes, then eligible old-tree nodes, then individual leaves. The committer checks that the selected nodes satisfy Equation (7).
+
+Before
+
+> current leaves covered by node
+
+After
+
+> current members covered by node
+
+Before
+
+> Let S be the authorized recipient set for one delivery, and M(v) the set of current leaves associated with a selected node. A cover C must satisfy
+
+After
+
+> For each path secret in Algorithm 1, let S be the set of members who should receive it. For a node v, M(v) is the set of current members whose leaves are at or below that node in its tree. Let C be the set of nodes selected for encryption. The selected nodes must satisfy Equation (7).
+
+Before
+
+> Equation (7) is a set-cover condition, not a complete security predicate. Each selected node must also have a usable authenticated key, and the recipients represented by it must possess the corresponding private state. Most importantly, a removed member that previously knew that key must not retain access to newly delivered secrets through it. Eligibility therefore depends on historical knowledge of the key, not merely the present labels below its node.
+
+After
+
+> Equation (7) requires every intended member to be covered by exactly one selected node. Every selected node must cover only intended members. The committer also checks that the public keys are authenticated, that the recipients hold the matching private keys, and that no removed member previously held those private keys.
+
+Before
+
+> A removal invalidates affected path keys in both retained structures before selecting recipients for the next secret. Invalidated old nodes must be decomposed into safe descendants or replaced by current leaf delivery. New members conceptually join only the new tree and receive their initial state through a Welcome mechanism; they cannot be assumed to know old internal keys. This join behavior is a design requirement. A complete treatment must define how the authenticated mapping changes and how a new member obtains consistent state without receiving obsolete secrets.
+
+After
+
+> Before encrypting a fresh path secret, the committer excludes keys from either tree if a removed member previously held the matching private keys. For a node whose keys are excluded, the committer checks whether nodes below it have eligible keys for the remaining recipients. If no such node covers a recipient, the committer encrypts separately using that member’s current leaf public keys. For example, if member 5 in Figure 1 is removed after holding R’s private keys, the committer can use member 6’s leaf keys and the old node covering members 7–8, provided those keys remain eligible.
+>
+> During migration, a joining member is assigned a leaf in the new tree. The member receives its initial group state through a Welcome message, as in MLS [1]. The migration design still needs to specify how members authenticate changes to the new tree’s assignment of members to leaves and how a Welcome initializes a joining member while withholding secrets from the old tree.
+
+Before
+
+> Removing leaves can make an apparently mature tree less useful for the next committer. Updating one branch also does not populate every other branch. Migration progress should be assessed using the recipient sets actually under consideration, with an explicit aggregation convention if a group-wide statistic is desired. Node counts alone do not determine delivery cost.
+
+After
+
+> A later Commit establishes keys along its committer’s path in the new tree. Other branches can still lack usable keys. Section 4.3 compares the number of encryptions required by each tree for the same intended recipients.
+
+Before
+
+> ## Cost normalized retirement
+
+After
+
+> ## When to discard the old tree
+
+Before
+
+> For the same target set, let C_leaf count leaf-only delivery endpoints, C_ideal count endpoints in the chosen fully populated reference, and C_new and C_old count delivery using the new and old structures separately. When C_leaf is strictly larger than C_ideal, define
+
+After
+
+> For one path secret, use the same recipient set S in all four counts. Let C_leaf be the number of encryptions when the committer encrypts separately for each member in S. Let C_ideal be the fewest encryptions the fully populated target tree would need for S, using the same leaf assignment and assuming all internal keys are usable. Let C_new and C_old be the fewest encryptions needed to reach S using eligible internal keys from the current new tree and the retained old tree, respectively. In either tree, the committer can use current leaf keys where needed. When leaf-only delivery requires more encryptions than the fully populated target tree, the savings ratios are
+
+Before
+
+> The retirement rule is
+
+After
+
+> Each numerator is the number of encryptions that the corresponding tree saves compared with leaf-only delivery. The denominator is the number that the fully populated target tree would save. A value of zero means the tree saves no encryptions. A value of one means it saves as many as the fully populated target tree would.
+>
+> In Figure 1, sending the root path secret separately to members 5–8 requires four encryptions. A usable key for their new parent would reduce this to one. The new parent has no key, so using the new tree still requires four encryptions. Delivery through old node R requires one. The new tree saves zero encryptions and the old tree saves three. For these recipients, H_new = 0 and H_old = 1. This comparison favors keeping the old tree.
+>
+> The rule permits members to discard the old tree when either inequality in Equation (9) holds.
+
+Before
+
+> @eq retire ⇐ (H_{new} ≥ theta_{new}) ∨ (H_{old} < theta_{old})
+
+After
+
+> @eq discard old tree ⇐ (H_{new} ≥ theta_{new}) ∨ (H_{old} < theta_{old})
+
+Before
+
+> For 2-to-4 migration it proposes theta_new = 0.70 and theta_old = 0.50; for 4-to-8 migration the new-tree threshold becomes 0.80. The disjunction permits retirement either because the new tree is sufficiently useful or because the old tree provides too little communication saving. It does not require both conditions.
+
+After
+
+> For a move from arity two to four, the rule uses illustrative thresholds of θ_new = 0.70 and θ_old = 0.50. For a move from four to eight, the new-tree threshold rises to 0.80. The rule permits discarding the old tree when the new tree saves enough encryptions or the old tree saves too few.
+
+Before
+
+> These ratios measure communication savings. Their range is not automatically [0,1]: for example, delivery through the old tree at a lower cost than the selected ideal new-tree reference produces H_old greater than one. Equal leaf and ideal costs make the denominator zero. A complete policy must define what happens for zero denominators and out-of-range values. Equation (8) defines unmodified ratios on the stated domain, and Equation (9) specifies the retirement condition.
+
+After
+
+> If the old tree needs fewer encryptions than the fully populated target tree, H_old exceeds one. If leaf-only delivery and the fully populated target tree require the same number of encryptions, the denominator in Equation (8) is zero. An operational policy still needs to specify how to handle these cases and how to combine results across recipient sets for a decision about the whole group.
+
+Before
+
+> Retirement must be an authenticated state change accepted consistently by remaining members, followed by removal of the retained old-key envelope. Cost authorization alone cannot perform this change. Nor does local erasure delete copies obtained by an adversary. The illustrative update windows are planning heuristics and do not establish a fixed number of commits for either retirement or security recovery.
+
+After
+
+> Once members accept an authenticated change to discard the old tree, they erase its retained private keys. An adversary that copied an old private key may still hold it after erasure. The example update windows in Section 4.1 govern when migration can begin. The time to retirement depends on subsequent delivery costs, and recovery after a compromise also depends on which private keys the adversary holds.
+
+Verification
+
+- Synchronized the Word, Markdown, clean PDF, and highlighted Ver7. Inspected pages 5 and 8–14 after reflow.
+- Verified all 14 equations, with only the action label in Equation (9) revised. The numerical tables, threshold values, artwork, and 11 bibliography links were preserved.
+- The two PDFs have identical text and 14 pages. Ver7 contains 129 yellow annotations on pages 5–10 for the three photographs, measured against Ver6.
+- Verified the hashes of frozen Ver1 through Ver6.
+
+## 2026-12-10 — Ver7 review, fourth photograph of Section 5
+
+The fourth photo is `C:/Users/parsa/Downloads/photo_31693844061_x.jpg`. It shows Section 5 on page 8 of an earlier draft. The handwritten comments question the headings, the unnamed ciphertext property, the proof terminology, the discussion of KEMs and signatures, and what the analysis actually concludes about forward secrecy. The professor crossed out the extra paragraph in Section 5.2 and asked which previous key-schedule inputs are needed in Section 5.3.
+
+- Removed “Conditional” and “obligations” from the marked headings. Named and explained ciphertext second-preimage resistance. Linked it to the X-Wing proof approach after Equation (3) and the existing per-recipient mKyber argument in Section 2.4. The rest of the combiner’s assumptions still have to be justified.
+- Replaced “computational proof for the composed migration protocol” with “formal security proof for the proposed migration mechanism.” The proof remains open.
+- Explained the two functions. The hybrid KEM supplies the key material for path-secret encryption. The Commit’s MLS signature authenticates its sender.
+- Stated that forward secrecy during migration remains unproven. Explained the risk posed by later compromise of the retained private keys needed by both KEM components, and the difference between recovering a path secret and recovering the past epoch’s message keys. Removed the crossed-out paragraph about key lifetimes and secure erasure.
+- Named the preceding epoch’s init secret, the new group context, and any pre-shared key material used for the new epoch. The Section 5.3 example now states how exposure can reach the entire group for that epoch, under those conditions.
+
+Source checks
+
+- RFC 9420 on authentication, forward secrecy, and the key-schedule inputs after a Commit: https://www.rfc-editor.org/rfc/rfc9420.html#section-16.5, https://www.rfc-editor.org/rfc/rfc9420.html#section-16.6, and https://www.rfc-editor.org/rfc/rfc9420.html#section-12.4.2.
+- X-Wing Definition 7 and Theorem 1: https://files.research.cloudflare.com/publication/Barbosa2024.pdf#page=9.
+- Alwen et al., Algorithm 9 for mKyber decapsulation: https://csrc.nist.gov/csrc/media/Events/2024/fifth-pqc-standardization-conference/documents/papers/how-multi-recipient-kems.pdf#page=6.
+
+Exact source changes relative to the preceding Ver7 draft
+
+Before
+
+> # Conditional security analysis
+
+After
+
+> # Security analysis
+
+Before
+
+> ## Confidentiality and authentication obligations
+
+After
+
+> ## Confidentiality and authentication
+
+Before
+
+> The intended hybrid property is that path-secret confidentiality survives failure of one key-establishment component. Published KEM and combiner theorems provide the relevant primitive guarantees, including the FO ciphertext-resistance result discussed in Section 2.4 [8, 9, 12]. As discussed after Equation (3), a proof following this approach must establish the required ciphertext property for the chosen mKyber decapsulation and check the combiner’s assumptions for the KDF, encapsulations, and encodings. Correct authenticated encryption, authenticated public keys, and independent component randomness are additional obligations. A complete computational proof for the composed migration protocol remains to be supplied.
+
+After
+
+> The hybrid construction aims to keep path secrets confidential when at least one KEM remains secure and the combiner’s security assumptions hold [8]. The X-Wing proof approach discussed after Equation (3) requires ciphertext second-preimage resistance (C2PRI) [9]. For a fixed recipient, C2PRI means that finding a different ciphertext that decapsulates to the same shared key as a given honestly generated ciphertext is computationally infeasible, even with the recipient’s private key. Section 2.4 uses the mKyber decapsulation procedure in [2] to argue for this property under the assumption that the final KDF is collision resistant. Applying this approach to Equation (3) still requires checking the combiner’s other assumptions, including independent randomness for the two encapsulations. A formal security proof for the proposed migration mechanism remains open.
+
+Before
+
+> The hybrid encapsulation design does not itself specify a post-quantum replacement for classical signatures. A post-quantum confidentiality aspiration therefore must not be described as full protection against an active quantum adversary capable of forging the retained classical signatures. In particular, the design must distinguish a passive adversary recording traffic for later decryption from an attacker that can already impersonate members. Credential compromise and credential recovery also require their own model.
+
+After
+
+> The hybrid KEM supplies the key material for encrypting the path secret. MLS uses a digital signature to authenticate the sender of a Commit [1]. The analysis of hybrid key establishment assumes that Commit authentication remains secure.
+
+Before
+
+> Forward secrecy requires protection of earlier traffic after later state compromise. One-way path derivation and erasure of obsolete state support this goal only under an appropriate key-evolution argument. Retaining the old tree deliberately extends the lifetime of some old private keys. A later compromise of a retained key may expose recorded migration ciphertexts addressed to that key. Whether those recovered path secrets expose a particular earlier epoch additionally depends on the key-schedule state available to the adversary. Retention therefore changes the relevant exposure window and cannot be dismissed as a harmless storage optimization.
+
+After
+
+> Forward secrecy during migration remains unproven. In MLS, deleting old ratchet-tree private keys helps protect earlier epochs after a later compromise [1]. During migration, some of these keys remain usable. If an attacker records a migration Commit and later obtains the retained keys needed to decapsulate both KEM components, the attacker can recover the path secret encrypted for that node. Deriving that epoch’s message keys also requires the MLS key-schedule inputs listed in Section 5.3.
+
+Before
+
+> A complete protocol needs explicit key lifetimes and a record of which key generations were available to which members. It must invalidate removed-member knowledge, erase superseded state when no longer needed, and reject reuse of a retired version. Removing retained state does not establish that no earlier copies exist. The available evidence does not provide a general secure-erasure theorem.
+
+After
+
+Paragraph deleted.
+
+Before
+
+> Consider an attacker who copied a private key from the old tree and the secrets needed from the preceding epoch. If a later commit still encrypts a useful new-tree path secret to that old key, the attacker can recover it and derive upward to the new root. With the necessary previous key-schedule inputs, the attacker can continue deriving the group’s secrets for subsequent epochs. The disclosure is not confined to the leaves below that old node: the recovered root contribution affects the group's common secret.
+
+After
+
+> Consider an attacker who knows a retained old-tree node’s classical and post-quantum private keys. If a later Commit encrypts a fresh path secret to that node, the attacker can recover the path secret and derive the new root path secret and the commit secret from it. In MLS, deriving the new epoch’s secrets also uses the init secret from the preceding epoch, the new group context, and any pre-shared key material used for the new epoch [1]. If the attacker also has these inputs, it can derive the keys that protect messages for the whole group in that epoch.
+
+Verification
+
+- Synchronized the Word, Markdown, clean PDF, and highlighted Ver7. Inspected pages 10 and 11 after reflow.
+- Verified that all 14 displayed equations, tables, figure, paragraphs outside the seven edits, and 11 bibliography links match the preceding Ver7 draft.
+- The two PDFs have identical text and 14 pages. Ver7 contains 154 yellow annotations on pages 5–10, corresponding to the first four photographs in this review round.
+- Verified the hashes of frozen Ver1 through Ver6.
+
+## 2026-12-10 — Ver7 review, fifth photograph of Section 5.3
+
+The fifth photo is `C:/Users/parsa/Downloads/photo_31693850572_x.jpg`. The professor circled the last paragraph of Section 5.3 and asked what the efficiency measures `H_new` and `H_old` had to do with the security discussion. The accompanying note asks for the paragraph to be deleted.
+
+Before
+
+> Neither H_new nor H_old measures adversarial knowledge. A high H_new can coexist with one unsafe retained route, and a low H_old says little about the confidentiality of the routes still used. A security-driven retirement policy would need additional freshness and knowledge conditions. Without assumptions about update scheduling, honest entropy injection, and elimination of compromised routes, no finite bound on post-compromise recovery follows from the proposed cost thresholds.
+
+After
+
+The paragraph was deleted. Section 5.3 now ends with the conditions for post-compromise recovery. Section 4.3 contains the delivery-efficiency comparison and the example for both ratios.
+
+Verification
+
+- Synchronized Word, Markdown, the clean PDF, and highlighted Ver7. Verified that the deletion is the only manuscript text change in this pass.
+- Inspected pages 11–14 after reflow. Both PDFs have 14 pages and identical text. Verified all equations, tables, figure, and 11 bibliography links.
+- The deleted paragraph has no replacement text to highlight. The 154 existing yellow annotations remain on pages 5–10.
+- Verified the hashes of frozen Ver1 through Ver6.
+
+## 2026-12-10 — Ver7 review, structural revision of Sections 3 and 4
+
+The professor said that Section 3 did not explain TreeKEM sufficiently, that Section 4 did not explain the proposed mechanism, and that individually correct sentences sometimes lacked a logical connection to the surrounding discussion. Treated this as a request to reorganize and explain Sections 3 and 4. Used Humanize Academic Writing for the prose and checked the illustrative standard TreeKEM update against RFC 9420 [1].
+
+### Section 3
+
+- Before, Section 3 opened by listing variables, state, and assumptions. It presented the notation table before the construction. The new opening starts with a four-member binary TreeKEM update and shows which path secret each recipient receives, what it can derive, and how all members reach the same commit secret. The example is illustrative and was checked against RFC 9420 Sections 7.4 and 7.5: https://www.rfc-editor.org/rfc/rfc9420.html#section-7.5.
+- Section 3.2 now follows the actions of one update: derive the path and node secrets, generate node keys, select existing recipient keys, encapsulate, derive the encryption key and nonce, construct the Commit, and recover the secret on the receiving side. It distinguishes the updated node from the recipient node and retains the KDF, mKyber notation, and conditional C2PRI explanations. The security discussion points to Section 2.4 for the decapsulation argument and Section 5 for the remaining proof assumptions. The mKyber algorithm reference is https://csrc.nist.gov/csrc/media/Events/2024/fifth-pqc-standardization-conference/documents/papers/how-multi-recipient-kems.pdf#page=6.
+- Moved member state, assumptions, and the notation table after the walkthrough. The scope paragraph links the attack assumptions to Section 5 and retains the implementation choices still needed for a complete specification.
+
+### Section 4
+
+- Before, the section opened with the size thresholds and Equation (6). The new section explains the roles of the old and new trees, shows the first transition Commit and Figure 1, and follows with Algorithm 1. The economic trigger and Equation (6) follow the example. There is one group and one sequence of epochs throughout.
+- Algorithm 1 names the recipients at each updated internal node and makes the order of delivery keys explicit: eligible internal new-tree keys, eligible internal old-tree keys, then current leaf keys. It connects the coverage check to Equation (7). The eight-member example identifies the two deliveries of node A's secret and the single delivery of the root secret via old node R.
+- Section 4.2 connects recipient coverage to membership changes and retains the removal and Welcome examples. Section 4.3 connects the per-delivery counts to old-tree retirement and to the analysis of retained keys in Section 5. A group-wide policy for combining delivery comparisons and handling exceptional values remains open.
+
+The full before and after text is saved as `sections-before.md` and `sections-after.md` under `C:/Users/parsa/.codex/visualizations/2026/10/26/01a17952-bf2d-7ac0-a361-16b434269801/review-round-7-2026-12-10/sections-3-4/`.
+
+Verification
+
+- Reorganized Sections 3 and 4 in Word and Markdown and synchronized the clean and highlighted PDFs. Verified all 14 displayed equations at the Word XML level, all table contents, Figure 1, the thresholds, all paragraphs outside the two sections, and 11 bibliography links.
+- Inspected pages 4–14 after reflow. The clean and highlighted PDFs have identical text and 14 pages. The 235 yellow annotations on pages 4–10 represent this review round against Ver6.
+- Verified the hashes of frozen Ver1 through Ver6.
