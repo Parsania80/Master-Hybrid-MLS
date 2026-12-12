@@ -198,6 +198,17 @@ def setup(doc,is_audit):
 def caption(doc,kind,num,title):
     p=doc.add_paragraph(style='Caption');p.add_run(kind+' ');field(p,'SEQ '+kind+' \\* ARABIC',num);p.add_run('. '+title);return p
 
+def format_pseudocode(paragraph, code):
+    paragraph.style = 'Algorithm'
+    paragraph.paragraph_format.line_spacing = Pt(11)
+    paragraph.paragraph_format.keep_together = True
+    paragraph.paragraph_format.keep_with_next = False
+    run = paragraph.add_run(code)
+    run.font.name = 'Consolas'
+    run.font.size = Pt(9.5)
+    return run
+
+
 def table(doc,lines):
     rows=[[x.strip() for x in line.split('|')] for line in lines];n=len(rows[0]);t=doc.add_table(rows=0,cols=n);t.alignment=WD_TABLE_ALIGNMENT.CENTER;t.autofit=False
     if n==3: proportions=[.24,.34,.42]
@@ -257,6 +268,13 @@ def build(name):
             table(doc,data)
         elif line.startswith('@algorithm '):
             anum+=1;caption(doc,'Algorithm',anum,line[11:])
+            if i < len(lines) and lines[i].strip() == '```text':
+                start = i + 1
+                end = next((j for j in range(start,len(lines)) if lines[j].strip() == '```'), None)
+                if end is None:
+                    raise ValueError(f'Algorithm {anum} has an unclosed pseudocode block')
+                format_pseudocode(doc.add_paragraph(), '\n'.join(lines[start:end]))
+                i = end + 1
         elif line.startswith('> '):
             p=doc.add_paragraph(style='Algorithm');prose(p,line[2:]);p.paragraph_format.keep_with_next=i<len(lines) and lines[i].startswith('> ')
         elif line.startswith('@figure '):

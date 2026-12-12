@@ -159,14 +159,54 @@ Members 2–4 need A’s path secret. Member 1 encrypts it once to member 2’s 
 
 @figure migration.png|Transition Commit from member 1. The left panel marks the existing keys used to encrypt path secrets. The right panel marks the nodes with fresh keys after the Commit and shows only branches containing members.
 
+Algorithm 1 gives the steps for the first transition Commit. Steps 1–5 are performed by the committer. Step 6 is performed locally by each recipient, and Step 7 describes how members advance the epoch.
+
+Step 1 checks whether migration can start. The committer verifies the current group state, checks that no transition is active, and applies the group-size and savings conditions described below.
+
+Step 2 prepares the target tree. The committer assigns current members to its leaves and records the target arity, tree version, and leaf assignment for the Commit. It keeps the old tree available for delivery. Internal nodes in the target tree start without keys.
+
+Step 3 prepares the update path. The committer generates fresh leaf keys and samples the first path secret. It then derives the remaining path secrets and node keys up to the new root as described in Section 3.2.
+
+Step 4 selects the delivery keys for each path secret. The committer first tries eligible internal nodes in the new tree. For recipients still uncovered it uses eligible internal nodes in the old tree, then individual leaf keys. Each selection covers only recipients still waiting for the secret. Together the selected nodes must satisfy Equation (7).
+
+Step 5 encrypts and sends the update. The committer uses the hybrid construction in Section 3.2 to encrypt the path secret for each selected node. The authenticated Commit carries the transition information, the fresh public keys, the KEM ciphertexts, and the encrypted path secrets.
+
+Step 6 verifies the received update. The recipient checks the Commit and reconstructs the target tree from its authenticated transition information. It opens its encrypted path secret and derives the keys from that point to the new root. It rejects the update if verification or decryption fails or the derived public keys disagree with those announced in the Commit.
+
+Step 7 advances the epoch. The committer already has the root path secret from Step 3, and each recipient has derived it in Step 6. Members derive the commit secret from it and use that secret in the MLS key schedule. Later Commits can establish keys at previously blank nodes. Section 4.3 gives the rule for discarding the retained tree.
+
 @algorithm Starting and advancing a migration
-> 1. The committer verifies the current authenticated group state and checks the migration conditions and that no transition is active.
-> 2. It assigns members to leaves in the target tree and includes the target arity, new tree version, and leaf assignment in the authenticated Commit.
-> 3. It generates fresh keys for its leaf, samples the first path secret, and derives the path secrets and node keys up to the new root.
-> 4. At each updated internal node, it selects recipients in the child subtrees outside its branch. It covers them with eligible internal keys from the new tree, then eligible internal keys from the old tree, then individual leaf keys. The selected nodes must satisfy Equation (7).
-> 5. It encrypts the path secret for each selected node as in Section 3.2 and broadcasts the KEM ciphertexts, encrypted path secrets, and fresh public keys in the authenticated Commit.
-> 6. Recipients verify the Commit and transition information. Each recovers its path secret, derives the keys up to the new root, and checks its derived public keys against those in the Commit before accepting the new tree.
-> 7. Members derive the commit secret from the new root path secret. Later Commits can establish keys at other internal nodes. Members use Section 4.3 to decide when to discard the old tree.
+```text
+Input  G (current group state), c (committer), dTarget (target arity)
+Output Authenticated transition Commit and accepted next epoch
+
+1  if not VerifyGroupState(G) or TransitionActive(G)
+       or not MigrationCondition(G, dTarget): stop
+2  T_old ← CurrentTree(G)
+   T_new, version, mapping ← PrepareTargetTree(G, dTarget)
+3  path, pathSecrets, publicKeys ← UpdatePath(T_new, c)
+   rootSecret ← pathSecrets[Root(T_new)]
+4  for each updated internal node x in path:
+       S ← MembersInOtherChildSubtrees(T_new, x, c)
+       C ← EligibleInternalNodes(T_new, S)
+       C ← C ∪ EligibleInternalNodes(T_old, S ∖ Covered(C))
+       C ← C ∪ CurrentLeaves(S ∖ Covered(C))
+       require C satisfies Equation (7)
+5      delivery[x] ← EncryptPathSecret(pathSecrets[x], C)
+   msg ← AuthenticateCommit(G, dTarget, version, mapping,
+                            publicKeys, delivery)
+   broadcast msg
+6  on receipt of msg by a recipient:
+       require VerifyCommitAndTransition(G, msg)
+       T_new ← ReconstructTargetTree(G, msg)
+       x, s ← OpenPathSecretOrReject(msg, heldPrivateKeys)
+       rootSecret, nodeKeys ← DeriveToRoot(T_new, x, s)
+       require PublicKeys(nodeKeys) match announced keys
+7  for the committer and each recipient with a verified update:
+       commitSecret ← DeriveCommitSecret(rootSecret)
+       retain CurrentTree(G) for eligible delivery
+       AcceptNewTreeAndAdvanceEpoch(T_new, commitSecret)
+```
 
 The decision to send the first transition Commit depends on group size and projected savings. In the illustrative policy, a change from arity two to four requires at least 128 members for five epochs. A change from four to eight requires at least 2,048 members for ten epochs.
 

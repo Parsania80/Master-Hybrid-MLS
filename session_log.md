@@ -1,6 +1,6 @@
 # Session log and Codex onboarding
 
-Last updated: 2026-12-10, Asia/Tehran.
+Last updated: 2026-12-12, Asia/Tehran.
 
 ## Start here in a new chat
 
@@ -19,9 +19,9 @@ Current work: an English research article derived from Mohammadreza Parsania's P
 - Authors: **Mohammadreza Parsania and Hamid Mala**. The professor requested removal of the honorific `Dr` from the author line.
 - Latest existing commit when this log was started: `0a406e1` — `docs: clarify MLS epoch definition using RFC 9420`.
 - The November 5 round is in commit ca494c1. The November 9 round and Ver3 are in commit cb05abb. Commits 4cdfe7d and 15cddac record the Ver4 text and math typography revisions. Commit 2dd6f22 records the November 13 Ver5 edits. Commit 8bab457 records the November 18 Section 2 overview in Ver5. Commit 0f493c8 records the November 26 Ver6 review. The November 28 review commit records the notation table and answers to the seven follow-up questions.
-- The current Word, Markdown, and clean PDF reflect Ver7. The clean PDF and Ver7 each have 14 pages.
-- Ver1 through Ver6 are prior review copies. ParsaniaPaper-Ver7.pdf highlights changes relative to the committed Ver6 baseline (fc984c9). The current review PDF incorporates the five photos and the subsequent structural revision of Sections 3 and 4. It has 235 yellow annotations on pages 4–10. The 11 bibliography links retain their destinations.
-- The Ver7 review is in progress. The first five photos and the professor’s subsequent request for a structural revision of Sections 3 and 4 have been addressed. The user will send further photos and comments as the round continues.
+- The current Word, Markdown, and clean PDF reflect Ver7. The clean PDF and Ver7 each have 15 pages.
+- Ver1 through Ver6 are prior review copies. ParsaniaPaper-Ver7.pdf highlights changes relative to the committed Ver6 baseline (fc984c9). The current review PDF incorporates the five photos, the structural revision of Sections 3 and 4, and the conversion of Algorithm 1 to pseudocode. It has 273 yellow annotations on pages 4–11. The 11 bibliography links retain their destinations.
+- The Ver7 review is in progress. The first five photos and the professor’s subsequent requests for a structural revision of Sections 3 and 4 and a pseudocode presentation of Algorithm 1 have been addressed. The user will send further photos and comments as the round continues.
 
 ## Files and source hierarchy
 
@@ -2185,3 +2185,76 @@ Verification
 - Reorganized Sections 3 and 4 in Word and Markdown and synchronized the clean and highlighted PDFs. Verified all 14 displayed equations at the Word XML level, all table contents, Figure 1, the thresholds, all paragraphs outside the two sections, and 11 bibliography links.
 - Inspected pages 4–14 after reflow. The clean and highlighted PDFs have identical text and 14 pages. The 235 yellow annotations on pages 4–10 represent this review round against Ver6.
 - Verified the hashes of frozen Ver1 through Ver6.
+
+## 2026-12-12 — Ver7 review, Algorithm 1 as pseudocode
+
+The user requested pseudocode for Algorithm 1 and a step-by-step explanation in the body. Updated only the algorithm passage in Section 4.1. The seven prose paragraphs retain the same numbering as the pseudocode. They explain the migration check, target-tree setup, path derivation, recipient selection, encryption and broadcast, local recipient verification, and epoch advancement. The pseudocode makes the selection order explicit and uses only uncovered recipients at each fallback. Equations (6) and (7), the role of Section 3.2, and the retirement rule retain their meanings.
+
+Before
+
+> @algorithm Starting and advancing a migration
+> 1. The committer verifies the current authenticated group state and checks the migration conditions and that no transition is active.
+> 2. It assigns members to leaves in the target tree and includes the target arity, new tree version, and leaf assignment in the authenticated Commit.
+> 3. It generates fresh keys for its leaf, samples the first path secret, and derives the path secrets and node keys up to the new root.
+> 4. At each updated internal node, it selects recipients in the child subtrees outside its branch. It covers them with eligible internal keys from the new tree, then eligible internal keys from the old tree, then individual leaf keys. The selected nodes must satisfy Equation (7).
+> 5. It encrypts the path secret for each selected node as in Section 3.2 and broadcasts the KEM ciphertexts, encrypted path secrets, and fresh public keys in the authenticated Commit.
+> 6. Recipients verify the Commit and transition information. Each recovers its path secret, derives the keys up to the new root, and checks its derived public keys against those in the Commit before accepting the new tree.
+> 7. Members derive the commit secret from the new root path secret. Later Commits can establish keys at other internal nodes. Members use Section 4.3 to decide when to discard the old tree.
+
+After
+
+Algorithm 1 gives the steps for the first transition Commit. Steps 1–5 are performed by the committer. Step 6 is performed locally by each recipient, and Step 7 describes how members advance the epoch.
+
+Step 1 checks whether migration can start. The committer verifies the current group state, checks that no transition is active, and applies the group-size and savings conditions described below.
+
+Step 2 prepares the target tree. The committer assigns current members to its leaves and records the target arity, tree version, and leaf assignment for the Commit. It keeps the old tree available for delivery. Internal nodes in the target tree start without keys.
+
+Step 3 prepares the update path. The committer generates fresh leaf keys and samples the first path secret. It then derives the remaining path secrets and node keys up to the new root as described in Section 3.2.
+
+Step 4 selects the delivery keys for each path secret. The committer first tries eligible internal nodes in the new tree. For recipients still uncovered it uses eligible internal nodes in the old tree, then individual leaf keys. Each selection covers only recipients still waiting for the secret. Together the selected nodes must satisfy Equation (7).
+
+Step 5 encrypts and sends the update. The committer uses the hybrid construction in Section 3.2 to encrypt the path secret for each selected node. The authenticated Commit carries the transition information, the fresh public keys, the KEM ciphertexts, and the encrypted path secrets.
+
+Step 6 verifies the received update. The recipient checks the Commit and reconstructs the target tree from its authenticated transition information. It opens its encrypted path secret and derives the keys from that point to the new root. It rejects the update if verification or decryption fails or the derived public keys disagree with those announced in the Commit.
+
+Step 7 advances the epoch. The committer already has the root path secret from Step 3, and each recipient has derived it in Step 6. Members derive the commit secret from it and use that secret in the MLS key schedule. Later Commits can establish keys at previously blank nodes. Section 4.3 gives the rule for discarding the retained tree.
+
+@algorithm Starting and advancing a migration
+```text
+Input  G (current group state), c (committer), dTarget (target arity)
+Output Authenticated transition Commit and accepted next epoch
+
+1  if not VerifyGroupState(G) or TransitionActive(G)
+       or not MigrationCondition(G, dTarget): stop
+2  T_old ← CurrentTree(G)
+   T_new, version, mapping ← PrepareTargetTree(G, dTarget)
+3  path, pathSecrets, publicKeys ← UpdatePath(T_new, c)
+   rootSecret ← pathSecrets[Root(T_new)]
+4  for each updated internal node x in path:
+       S ← MembersInOtherChildSubtrees(T_new, x, c)
+       C ← EligibleInternalNodes(T_new, S)
+       C ← C ∪ EligibleInternalNodes(T_old, S ∖ Covered(C))
+       C ← C ∪ CurrentLeaves(S ∖ Covered(C))
+       require C satisfies Equation (7)
+5      delivery[x] ← EncryptPathSecret(pathSecrets[x], C)
+   msg ← AuthenticateCommit(G, dTarget, version, mapping,
+                            publicKeys, delivery)
+   broadcast msg
+6  on receipt of msg by a recipient:
+       require VerifyCommitAndTransition(G, msg)
+       T_new ← ReconstructTargetTree(G, msg)
+       x, s ← OpenPathSecretOrReject(msg, heldPrivateKeys)
+       rootSecret, nodeKeys ← DeriveToRoot(T_new, x, s)
+       require PublicKeys(nodeKeys) match announced keys
+7  for the committer and each recipient with a verified update:
+       commitSecret ← DeriveCommitSecret(rootSecret)
+       retain CurrentTree(G) for eligible delivery
+       AcceptNewTreeAndAdvanceEpoch(T_new, commitSecret)
+```
+
+
+Verification
+
+- Updated the Word and Markdown manuscript, clean PDF, highlighted Ver7, and builder support for the fenced pseudocode. Tested that the builder includes the complete block and preserves its indentation.
+- Verified that the other Word paragraphs, equations, tables, figure, and prior review PDFs retain their content. The new prose is on pages 8–9 and the complete pseudocode is on page 9.
+- The clean and highlighted PDFs both have 15 pages and identical text. Ver7 has 273 annotations marking the review round relative to Ver6 and retains the 11 bibliography links.
